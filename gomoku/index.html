@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>五子棋 ⚫⚪</title>
+
+<!-- PWA / 添加到主屏幕 -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2b1d0f">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="五子棋">
+
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="board"></canvas>
+
+    <!-- 对局 HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <span class="pill" id="turn">● 黑棋回合</span>
+        <span class="pill pill-dim" id="mode-tag">双人对战</span>
+        <div class="hud-btns">
+          <button class="mini-btn" id="btn-undo">↩ 悔棋</button>
+          <button class="mini-btn" id="btn-restart">🔄 重新开始</button>
+          <button class="mini-btn" id="btn-back">🏠 菜单</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 主菜单 -->
+    <div id="menu" class="screen">
+      <div class="panel">
+        <div class="title-emoji">⚫ ⚪</div>
+        <h1>五子棋</h1>
+        <p class="subtitle">先连成五子者胜 · 点棋盘即可落子</p>
+        <div class="menu-buttons">
+          <button class="btn" id="btn-pvp">👥 双人对战</button>
+          <button class="btn" id="btn-easy">🤖 人机对战 · 简单</button>
+          <button class="btn btn-primary" id="btn-hard">🧠 人机对战 · 困难</button>
+          <button class="btn btn-collection" id="btn-collection">🎮 返回游戏合集</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 结算 -->
+    <div id="gameover" class="screen hidden">
+      <div class="panel">
+        <h2 id="go-title">🏆 黑棋获胜！</h2>
+        <div class="go-buttons">
+          <button class="btn" id="btn-again">🔁 再来一局</button>
+          <button class="btn" id="btn-gomenu">🏠 返回菜单</button>
+          <button class="btn btn-collection" id="btn-gocollection">🎮 返回游戏合集</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="js/gomoku.js"></script>
+</body>
+</html>

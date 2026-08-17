@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>枪 VS 鸟 🔫🐦</title>
+
+<!-- PWA / 添加到主屏幕 -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a1130">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="枪VS鸟">
+
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="game"></canvas>
+
+    <!-- ===== 游戏内 HUD ===== -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="pill hud-left">
+          <span id="hearts"></span>
+        </div>
+        <div class="pill hud-center">
+          <span id="hud-time">00:00</span>
+          <span class="sep">|</span>
+          <span id="hud-level">Lv.1</span>
+        </div>
+        <div class="pill hud-right">
+          <span class="star-icon">⭐</span><span id="hud-stars">0</span>
+        </div>
+      </div>
+      <div class="hud-bottom">
+        <div class="progress-wrap">
+          <div class="progress-label">⏱ 存活 <span id="hud-next-time">10</span>s 得星</div>
+          <div class="progress"><div id="bar-time" class="progress-fill fill-time"></div></div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-label">🎯 躲避 <span id="hud-next-dodge">20</span> 得星</div>
+          <div class="progress"><div id="bar-dodge" class="progress-fill fill-dodge"></div></div>
+        </div>
+        <div id="hud-combo" class="combo-tag hidden">🔥 连击 x<span id="hud-combo-n">0</span></div>
+      </div>
+      <div id="pause-tip" class="pause-tip hidden">已暂停 — 按 P 或 Esc 继续</div>
+    </div>
+
+    <!-- 虚拟按键（iPad / 触屏） -->
+    <div id="touch-controls" class="hidden">
+      <div id="dpad-top">
+        <span class="dpad-arrow dpad-up">▲</span>
+        <span class="dpad-arrow dpad-left">◀</span>
+        <span class="dpad-arrow dpad-down">▼</span>
+        <span class="dpad-arrow dpad-right">▶</span>
+      </div>
+      <div id="dpad-bottom">
+        <span class="dpad-arrow dpad-up">▲</span>
+        <span class="dpad-arrow dpad-left">◀</span>
+        <span class="dpad-arrow dpad-down">▼</span>
+        <span class="dpad-arrow dpad-right">▶</span>
+      </div>
+      <button id="fire-btn" class="fire-btn" aria-label="射击">🔫</button>
+    </div>
+
+    <!-- ===== 主菜单 ===== -->
+    <div id="menu" class="screen">
+      <div class="panel menu-panel">
+        <div class="menu-emoji">🔫 <span class="vs">VS</span> 🐦</div>
+        <h1 class="title">枪 <span class="vs2">VS</span> 鸟</h1>
+        <p class="subtitle">躲避游戏 · 让子弹飞一会儿~</p>
+        <div class="star-balance"><span class="star-icon">⭐</span><span id="menu-stars">0</span></div>
+        <div class="menu-buttons">
+          <button class="btn btn-primary" id="btn-single">🐦 单人模式</button>
+          <button class="btn btn-primary" id="btn-dual">👥 双人对战</button>
+          <button class="btn" id="btn-shop">🛍️ 皮肤商店</button>
+          <button class="btn" id="btn-help">📖 玩法说明</button>
+          <button class="btn btn-collection" id="btn-collection">🎮 返回游戏合集</button>
+        </div>
+        <div class="menu-foot">
+          <button class="btn btn-mini" id="btn-mute">🔊 音效</button>
+          <span class="best-tip">最佳纪录：<span id="menu-best">-</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 皮肤商店 ===== -->
+    <div id="shop" class="screen hidden">
+      <div class="panel shop-panel">
+        <h2>🛍️ 皮肤商店</h2>
+        <div class="shop-top">
+          <div class="star-balance"><span class="star-icon">⭐</span><span id="shop-stars">0</span></div>
+          <button class="btn btn-mini" id="btn-shop-back">← 返回</button>
+        </div>
+        <div id="skin-grid" class="skin-grid"></div>
+        <p class="shop-tip">⭐ 表现越好星星越多：每存活 10 秒 +1 星，每躲过 20 颗子弹 +1 星</p>
+      </div>
+    </div>
+
+    <!-- ===== 玩法说明 ===== -->
+    <div id="help" class="screen hidden">
+      <div class="panel help-panel">
+        <h2>📖 玩法说明</h2>
+        <div class="help-body">
+          <h3>🎯 目标</h3>
+          <p>你是小鸟，枪在打你！控制小鸟在枪林弹雨中躲避子弹，活得更久、躲得更多，就能赚到星星 ⭐。</p>
+          <h3>🐦 单人模式</h3>
+          <p>枪会<strong>自动瞄准并自动射击</strong>你，你只需要控制小鸟躲避。<br>
+          移动：<kbd>方向键</kbd> 或 <kbd>W A S D</kbd></p>
+          <h3>👥 双人对战</h3>
+          <p>玩家1 控制枪，玩家2 控制鸟：<br>
+          枪（玩家1）：<kbd>鼠标移动瞄准</kbd> + <kbd>按住左键</kbd> 或 <kbd>空格</kbd> 射击<br>
+          鸟（玩家2）：<kbd>方向键</kbd> 或 <kbd>W A S D</kbd> 移动</p>
+          <h3>⭐ 星星怎么赚？</h3>
+          <p>每存活 <strong>10 秒</strong> +1 星；每躲过 <strong>20 颗子弹</strong> +1 星。躲子弹还能攒连击 🔥！</p>
+          <h3>🛍️ 皮肤商店</h3>
+          <p>6 款小鸟皮肤，价格从 10 星到 35 星递增（10 / 15 / 20 / 25 / 30 / 35），越往后越贵越酷！</p>
+          <h3>📱 iPad / 触屏</h3><p>单人：用左下角<strong>方向键</strong>控制小鸟躲子弹（或用右上角方向键，上下都控制小鸟）。<br>双人：玩家1 用<strong>底部方向键</strong>旋转枪瞄准 + <strong>射击按钮</strong>开火（靠近枪）；玩家2 用<strong>顶部方向键</strong>躲避（靠近鸟）。</p><h3>⌨️ 其他</h3>
+          <p>暂停：<kbd>P</kbd> 或 <kbd>Esc</kbd>；双人模式请共用一块键盘哦。</p>
+        </div>
+        <div class="help-foot">
+          <button class="btn" id="btn-help-back">← 返回</button>
+          <button class="btn btn-mini btn-danger" id="btn-reset">🗑 清除存档</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 结算 ===== -->
+    <div id="gameover" class="screen hidden">
+      <div class="panel gameover-panel">
+        <h2 id="go-title">💥 被击中了！</h2>
+        <div class="go-stats">
+          <div class="stat"><span class="stat-num" id="go-time">0</span><span class="stat-label">存活时间</span></div>
+          <div class="stat"><span class="stat-num" id="go-dodge">0</span><span class="stat-label">躲避子弹</span></div>
+          <div class="stat"><span class="stat-num" id="go-combo">0</span><span class="stat-label">最大连击</span></div>
+          <div class="stat"><span class="stat-num star-yellow" id="go-stars">+0</span><span class="stat-label">获得星星</span></div>
+        </div>
+        <div class="go-newbest hidden" id="go-newbest">🏆 新纪录！</div>
+        <div class="go-buttons">
+          <button class="btn btn-primary" id="btn-retry">🔁 再玩一次</button>
+          <button class="btn" id="btn-gomenu">🏠 返回菜单</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="js/config.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

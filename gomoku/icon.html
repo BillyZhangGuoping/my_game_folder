@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>html,body{margin:0;padding:0;background:#000}canvas{display:block}</style>
+</head>
+<body>
+<canvas id="c" width="1024" height="1024"></canvas>
+<script>
+const c = document.getElementById('c');
+const ctx = c.getContext('2d');
+ctx.scale(2, 2); // 512 坐标系，输出 1024
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+// 背景（深蓝夜空，与合集统一）
+const bg = ctx.createLinearGradient(0, 0, 0, 512);
+bg.addColorStop(0, '#0a1130');
+bg.addColorStop(1, '#101a3e');
+ctx.fillStyle = bg;
+ctx.fillRect(0, 0, 512, 512);
+// 星光
+for (let i = 0; i < 40; i++) {
+  ctx.globalAlpha = 0.2 + Math.random() * 0.5;
+  ctx.fillStyle = '#cfe0ff';
+  ctx.fillRect(Math.random() * 512, Math.random() * 420, 1 + Math.random() * 1.6, 1 + Math.random() * 1.6);
+}
+ctx.globalAlpha = 1;
+
+// 棋盘（木色圆角方块，居中）
+const bx = 76, by = 76, size = 360, cell = size / 8; // 9 条线
+const wood = ctx.createLinearGradient(bx, by, bx, by + size);
+wood.addColorStop(0, '#dba760');
+wood.addColorStop(1, '#b57b38');
+ctx.save();
+roundRect(bx, by, size, size, 18);
+ctx.fillStyle = wood;
+ctx.fill();
+ctx.strokeStyle = '#8a5c26';
+ctx.lineWidth = 4;
+ctx.stroke();
+ctx.restore();
+
+// 网格
+ctx.strokeStyle = '#5b3a1a';
+ctx.lineWidth = 1.6;
+for (let i = 0; i < 9; i++) {
+  const p = bx + i * cell;
+  ctx.beginPath(); ctx.moveTo(bx, p); ctx.lineTo(bx + size, p); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(p, by); ctx.lineTo(p, by + size); ctx.stroke();
+}
+// 星位
+ctx.fillStyle = '#5b3a1a';
+for (const [r, cc] of [[2, 2], [2, 6], [6, 2], [6, 6], [4, 4]]) {
+  ctx.beginPath(); ctx.arc(bx + cc * cell, by + r * cell, 3.5, 0, Math.PI * 2); ctx.fill();
+}
+
+// 黑子
+function stone(x, y, r, black) {
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 4;
+  const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.15, x, y, r);
+  if (black) { g.addColorStop(0, '#6a6a6a'); g.addColorStop(1, '#0a0a0a'); }
+  else { g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#c9c9c9'); }
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.beginPath(); ctx.arc(x - r * 0.32, y - r * 0.32, r * 0.26, 0, Math.PI * 2); ctx.fill();
+}
+stone(bx + 4 * cell, by + 4 * cell, 20, true);
+stone(bx + 2 * cell, by + 2 * cell, 20, false);
+stone(bx + 6 * cell, by + 4 * cell, 20, false);
+stone(bx + 3 * cell, by + 5 * cell, 20, true);
+
+// 胜利红线
+ctx.strokeStyle = 'rgba(255,70,70,0.95)';
+ctx.lineWidth = 5;
+ctx.lineCap = 'round';
+ctx.beginPath();
+ctx.moveTo(bx + 2 * cell, by + 2 * cell);
+ctx.lineTo(bx + 4 * cell, by + 4 * cell);
+ctx.lineTo(bx + 6 * cell, by + 6 * cell);
+ctx.stroke();
+
+// 顶部金色星星点缀
+ctx.fillStyle = '#ffd24a';
+ctx.font = '900 26px "Microsoft YaHei", sans-serif';
+ctx.textAlign = 'center';
+ctx.shadowColor = '#ffd24a'; ctx.shadowBlur = 12;
+ctx.fillText('★', 46, 52);
+ctx.shadowBlur = 0;
+</script>
+</body>
+</html>

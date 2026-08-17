@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>小鸟对战 🐦⚔️</title>
+
+<!-- PWA / 添加到主屏幕 -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a1130">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="小鸟对战">
+
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="game"></canvas>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="hud-left">
+          <div class="hp-row" id="hp-row1">
+            <span class="hp-name" id="hp-name1">🐦 经典小鸟</span>
+            <div class="hp-bar"><div class="hp-fill" id="hp-fill1"></div></div>
+            <span class="hp-num" id="hp-num1">100</span>
+          </div>
+          <div class="hp-row dual-only hidden" id="hp-row2">
+            <span class="hp-name" id="hp-name2">🐦 经典小鸟</span>
+            <div class="hp-bar"><div class="hp-fill hp-fill2" id="hp-fill2"></div></div>
+            <span class="hp-num" id="hp-num2">100</span>
+          </div>
+        </div>
+        <div class="pill hud-center">
+          <span id="hud-round">第 1 波</span>
+          <span id="hud-score" class="hidden">0 : 0</span>
+        </div>
+        <div class="pill hud-right">
+          <span class="star-icon">⭐</span><span id="hud-stars">0</span>
+        </div>
+      </div>
+      <div class="hud-weapon">
+        <span id="weapon-tag">🪄 弹弓</span>
+        <span id="fusion-tag" class="hidden">🔥 已融合</span>
+        <span id="skill-tag" class="hidden">✨ 技能就绪</span>
+      </div>
+      <div id="pause-tip" class="pause-tip hidden">已暂停 — 按 P 或 Esc 继续</div>
+    </div>
+
+    <!-- 主菜单 -->
+    <div id="menu" class="screen">
+      <div class="panel">
+        <div class="title-emoji">🐦 ⚔️ 🐦</div>
+        <h1>小鸟对战</h1>
+        <p class="subtitle">飞行 · 武器 · 技能 · 谁是最强小鸟？</p>
+        <div class="star-balance"><span class="star-icon">⭐</span><span id="menu-stars">0</span>
+          <button class="heart-btn" id="heart-btn" title="星星满10颗解锁抽奖">❤️</button>
+        </div>
+        <div class="menu-buttons">
+          <button class="btn btn-primary" id="btn-start">🚀 开始游戏</button>
+          <button class="btn" id="btn-dual">👥 双人模式</button>
+          <button class="btn" id="btn-single">🐦 单人闯关</button>
+          <button class="btn" id="btn-shop">🛍️ 皮肤商店</button>
+          <button class="btn btn-collection" id="btn-collection">🎮 返回游戏合集</button>
+        </div>
+        <p class="mini-tip hidden" id="lottery-tip">❤️ 星星满 10 颗，爱心变粉，点击可参加抽奖！</p>
+      </div>
+    </div>
+
+    <!-- 模式选择（开始游戏入口） -->
+    <div id="modeselect" class="screen hidden">
+      <div class="panel">
+        <h2>🚀 开始游戏</h2>
+        <p class="subtitle">选择你的战斗模式</p>
+        <button class="btn btn-primary" id="btn-ms-single">🐦 单人闯关</button>
+        <button class="btn" id="btn-ms-dual">👥 双人对战</button>
+        <button class="btn btn-mini" id="btn-ms-back">← 返回</button>
+      </div>
+    </div>
+
+    <!-- 选择皮肤（单人=选1只；双人=先P1后P2） -->
+    <div id="skinpick" class="screen hidden">
+      <div class="panel">
+        <h2 id="pick-title">选择你的小鸟</h2>
+        <div id="pick-grid" class="skin-grid pick-grid"></div>
+        <button class="btn btn-mini" id="btn-pick-back">← 返回</button>
+      </div>
+    </div>
+
+    <!-- 皮肤商店 -->
+    <div id="shop" class="screen hidden">
+      <div class="panel shop-panel">
+        <h2>🛍️ 皮肤商店</h2>
+        <div class="shop-top">
+          <div class="star-balance"><span class="star-icon">⭐</span><span id="shop-stars">0</span></div>
+          <button class="btn btn-mini" id="btn-shop-back">← 返回</button>
+        </div>
+        <div id="skin-grid" class="skin-grid"></div>
+        <p class="shop-tip">⭐ 表现越好星星越多；凤凰小鹦鹉 2 星兑换，越往后越贵越强！</p>
+      </div>
+    </div>
+
+    <!-- 抽奖 -->
+    <div id="lottery" class="screen hidden">
+      <div class="panel">
+        <h2>🎰 幸运抽奖</h2>
+        <p class="subtitle">选一个你想要的奖品，看看运气！每次消耗 <b>5 颗星星</b>。</p>
+        <div class="star-balance"><span class="star-icon">⭐</span><span id="lottery-stars">0</span></div>
+        <div id="lottery-options" class="lottery-grid"></div>
+        <div id="lottery-result" class="lottery-result hidden"></div>
+        <div class="lottery-foot">
+          <button class="btn btn-mini" id="btn-lottery-back">← 返回</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 武器菜单（游戏中长按小鸟 / E / O 呼出） -->
+    <div id="weaponmenu" class="screen hidden">
+      <div class="panel">
+        <h2>🪄 选择武器 <span id="wm-owner"></span></h2>
+        <div id="weapon-grid" class="weapon-grid"></div>
+        <div class="weapon-foot">
+          <button class="btn" id="btn-fuse">🔥 融合武器 + 皮肤</button>
+          <button class="btn btn-mini" id="btn-wm-close">关闭</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 结算 -->
+    <div id="gameover" class="screen hidden">
+      <div class="panel">
+        <h2 id="go-title">🏆 胜利！</h2>
+        <div class="go-stats">
+          <div class="stat"><span class="stat-num" id="go-score">0</span><span class="stat-label">击败 / 得分</span></div>
+          <div class="stat"><span class="stat-num star-yellow" id="go-stars">+0</span><span class="stat-label">获得星星</span></div>
+        </div>
+        <div class="go-buttons">
+          <button class="btn btn-primary" id="btn-again">🔁 再来一局</button>
+          <button class="btn" id="btn-gomenu">🏠 返回菜单</button>
+          <button class="btn btn-collection" id="btn-gocollection">🎮 返回游戏合集</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 虚拟按键（iPad / 触屏） -->
+    <div id="touch-controls" class="hidden">
+      <div class="joy-wrap joy-left" id="joy-left"><div class="joy-base"><div class="joy-knob"></div></div></div>
+      <div class="joy-wrap joy-right hidden" id="joy-right"><div class="joy-base"><div class="joy-knob"></div></div></div>
+      <div class="btn-col left-btns" id="left-btns">
+        <button class="vbtn" id="btn-atk1">🔫</button>
+        <button class="vbtn" id="btn-skill1">✨</button>
+        <button class="vbtn" id="btn-wm1">🛠</button>
+      </div>
+      <div class="btn-col right-btns hidden" id="right-btns">
+        <button class="vbtn" id="btn-atk2">🔫</button>
+        <button class="vbtn" id="btn-skill2">✨</button>
+        <button class="vbtn" id="btn-wm2">🛠</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="js/data.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

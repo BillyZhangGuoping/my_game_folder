@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;background:#000}canvas{display:block}</style>
+</head>
+<body>
+<canvas id="c" width="1024" height="1024"></canvas>
+<script>
+const c=document.getElementById('c');const x=c.getContext('2d');x.scale(2,2);
+function rr(x0,y0,w,h,r){x.beginPath();x.moveTo(x0+r,y0);x.arcTo(x0+w,y0,x0+w,y0+h,r);x.arcTo(x0+w,y0+h,x0,y0+h,r);x.arcTo(x0,y0+h,x0,y0,r);x.arcTo(x0,y0,x0+w,y0,r);x.closePath();x.fill();}
+// 背景
+const bg=x.createLinearGradient(0,0,0,512);bg.addColorStop(0,'#0a1130');bg.addColorStop(1,'#13214e');x.fillStyle=bg;x.fillRect(0,0,512,512);
+for(let i=0;i<44;i++){x.globalAlpha=0.2+Math.random()*0.55;x.fillStyle='#cfe0ff';x.fillRect(Math.random()*512,Math.random()*430,1+Math.random()*1.8,1+Math.random()*1.8);}x.globalAlpha=1;
+// 地面
+x.fillStyle='rgba(10,16,40,0.6)';x.fillRect(0,448,512,64);
+// 小鸟绘制函数
+function bird(cx,cy,face,body,belly,wing,accent,s,flap){
+  x.save();x.translate(cx,cy);x.scale(s*face,s);
+  x.fillStyle=wing;x.beginPath();x.moveTo(-16,-6);x.quadraticCurveTo(-30,-14+flap*3,-28,0);x.quadraticCurveTo(-30,14+flap*3,-16,6);x.closePath();x.fill();
+  x.fillStyle=body;x.beginPath();x.ellipse(0,0,20,16,0,0,Math.PI*2);x.fill();
+  x.fillStyle=belly;x.beginPath();x.ellipse(2,6,13,9,0,0,Math.PI*2);x.fill();
+  x.fillStyle=wing;x.save();x.translate(-5,-3);x.rotate(flap*0.9);x.beginPath();x.ellipse(-7,2,12,8,0.3,0,Math.PI*2);x.fill();x.restore();
+  x.fillStyle='#fff';x.beginPath();x.arc(8,-5,5.5,0,Math.PI*2);x.fill();
+  x.fillStyle='#222';x.beginPath();x.arc(9.5,-5,3,0,Math.PI*2);x.fill();
+  x.fillStyle='#fff';x.beginPath();x.arc(10.8,-6.4,1.1,0,Math.PI*2);x.fill();
+  x.fillStyle=accent;x.beginPath();x.moveTo(16,0);x.lineTo(28,4);x.lineTo(16,8);x.closePath();x.fill();
+  x.restore();
+}
+// 左：经典小鸟（蓝）朝右
+bird(170,250,1,'#4aa8ff','#fdf6e3','#2f7fd0','#ffb347',1.6,0.2);
+// 右：凤凰小鹦鹉（橙）朝左
+bird(342,250,-1,'#ff6b35','#ffe3c2','#e23b1f','#ffc24b',1.6,0.2);
+// 中间：激光武器（紫）
+x.save();x.shadowColor='#b78cff';x.shadowBlur=12;x.lineWidth=6;x.lineCap='round';
+x.strokeStyle='#c99bff';
+x.beginPath();x.moveTo(240,246);x.lineTo(272,246);x.stroke();
+x.fillStyle='#fff';x.beginPath();x.arc(256,246,5,0,Math.PI*2);x.fill();
+x.restore();
+// 星星点缀
+function star(sx,sy,r){x.save();x.translate(sx,sy);x.fillStyle='#ffd24a';x.shadowColor='#ffd24a';x.shadowBlur=10;x.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5;const rr2=i%2===0?r:r*0.45;x.lineTo(Math.cos(a)*rr2,Math.sin(a)*rr2);}x.closePath();x.fill();x.restore();}
+star(90,120,13);star(420,120,13);star(256,70,10);
+</script>
+</body>
+</html>

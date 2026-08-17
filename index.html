@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>游戏合集 🎮</title>
+
+<!-- PWA / 添加到主屏幕 -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a1130">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="游戏合集">
+
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; overflow:hidden; touch-action:none; -webkit-touch-callout:none; }
+body {
+  background:#0a1030;
+  font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;
+  color:#fff; user-select:none; -webkit-user-select:none;
+  display:flex; align-items:center; justify-content:center;
+}
+#sky { position:fixed; inset:0; z-index:0; }
+.hub {
+  position:relative; z-index:1;
+  width:min(92vw, 860px);
+  text-align:center;
+  padding:24px;
+  max-height:96vh; overflow-y:auto;
+}
+.logo { font-size:44px; }
+h1 {
+  font-size:46px; letter-spacing:8px; font-weight:900;
+  background:linear-gradient(180deg,#fff,#8fc0ff);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  text-shadow:0 0 30px rgba(80,160,255,.4);
+  margin:4px 0 6px;
+}
+header p { color:#9db4e8; font-size:15px; margin-bottom:22px; }
+.cards {
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));
+  gap:20px;
+}
+.card {
+  display:block; text-decoration:none; color:#fff;
+  background:linear-gradient(165deg, rgba(32,46,98,.94), rgba(16,24,58,.94));
+  border:2px solid rgba(120,160,255,.32);
+  border-radius:20px; overflow:hidden;
+  box-shadow:0 12px 36px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.1);
+  transition:transform .15s ease, border-color .15s, box-shadow .15s;
+}
+.card:hover { transform:translateY(-5px); border-color:#7d9bff; box-shadow:0 18px 44px rgba(0,0,0,.6); }
+.card:active { transform:scale(.98); }
+.thumb { display:block; width:100%; height:200px; background:#0d1633; }
+.thumb canvas { width:100%; height:100%; display:block; }
+.meta { padding:16px 18px 18px; text-align:left; }
+.meta h2 { font-size:24px; letter-spacing:1px; margin-bottom:6px; }
+.meta p { color:#aebbe8; font-size:14px; line-height:1.7; margin-bottom:12px; }
+.tag {
+  display:inline-block;
+  background:rgba(255,210,74,.14);
+  border:1px solid rgba(255,210,74,.5);
+  color:#ffd24a; font-size:12px; font-weight:700;
+  border-radius:999px; padding:4px 12px;
+}
+footer { margin-top:22px; color:#7f93c8; font-size:13px; line-height:1.8; }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<main class="hub">
+  <header>
+    <div class="logo">🎮</div>
+    <h1>游戏合集</h1>
+    <p>两个小游戏 · 电脑 / iPad 都能玩</p>
+  </header>
+  <div class="cards">
+    <a class="card" href="gun-vs-bird/">
+      <div class="thumb"><canvas id="pv1" width="320" height="200"></canvas></div>
+      <div class="meta">
+        <h2>🔫 枪 VS 鸟</h2>
+        <p>躲避射击小游戏：AI 枪手打你，躲子弹赚星星，解锁 6 款小鸟皮肤！</p>
+        <span class="tag">单人 / 双人对战</span>
+      </div>
+    </a>
+    <a class="card" href="gomoku/">
+      <div class="thumb"><canvas id="pv2" width="320" height="200"></canvas></div>
+      <div class="meta">
+        <h2>⚫⚪ 五子棋</h2>
+        <p>经典对弈：同设备双人对战，或挑战人机 AI（简单 / 困难），先连五子者胜。</p>
+        <span class="tag">双人 / 人机对战</span>
+      </div>
+    </a>
+    <a class="card" href="bird-battle/">
+      <div class="thumb"><canvas id="pv3" width="320" height="200"></canvas></div>
+      <div class="meta">
+        <h2>🐦⚔️ 小鸟对战</h2>
+        <p>飞行对战：单人闯关打怪，双人先到 5 分获胜；武器、技能、皮肤融合、星星抽奖！</p>
+        <span class="tag">单人 / 双人对战</span>
+      </div>
+    </a>
+  </div>
+  <footer>
+    💡 想全屏像 App 一样玩？在 iPad 的 Safari 里「分享 → 添加到主屏幕」<br>
+    两个游戏都有各自的专属图标，随时点开即玩。
+  </footer>
+</main>
+
+<script>
+// ===== 星空背景 =====
+const sky = document.getElementById('sky');
+const sctx = sky.getContext('2d');
+function resizeSky() {
+  sky.width = window.innerWidth;
+  sky.height = window.innerHeight;
+}
+resizeSky();
+window.addEventListener('resize', resizeSky);
+const stars = [];
+for (let i = 0; i < 90; i++) stars.push({ x: Math.random(), y: Math.random(), r: Math.random() * 1.6 + 0.4, ph: Math.random() * Math.PI * 2, sp: Math.random() * 2 + 0.5 });
+(function animSky(t) {
+  const w = sky.width, h = sky.height;
+  const g = sctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#0a1130'); g.addColorStop(1, '#101a3e');
+  sctx.fillStyle = g; sctx.fillRect(0, 0, w, h);
+  for (const s of stars) {
+    const a = 0.3 + 0.6 * Math.abs(Math.sin(t / 1000 * s.sp + s.ph));
+    sctx.globalAlpha = a;
+    sctx.fillStyle = '#cfe0ff';
+    sctx.fillRect(s.x * w, s.y * h, s.r, s.r);
+  }
+  sctx.globalAlpha = 1;
+  // 月亮
+  const mg = sctx.createRadialGradient(w - 90, 80, 8, w - 90, 80, 70);
+  mg.addColorStop(0, 'rgba(255,244,214,0.85)'); mg.addColorStop(0.4, 'rgba(255,235,190,0.3)'); mg.addColorStop(1, 'rgba(255,235,190,0)');
+  sctx.fillStyle = mg;
+  sctx.beginPath(); sctx.arc(w - 90, 80, 70, 0, Math.PI * 2); sctx.fill();
+  requestAnimationFrame(animSky);
+})(0);
+
+// ===== 卡片预览：枪 VS 鸟 =====
+(function pv1() {
+  const c = document.getElementById('pv1');
+  const x = c.getContext('2d');
+  const W = 320, H = 200;
+  let t = 0;
+  (function draw() {
+    t += 0.016;
+    const g = x.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#0b1438'); g.addColorStop(0.7, '#14275c'); g.addColorStop(1, '#0d1838');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.fillStyle = 'rgba(28,44,85,1)';
+    x.fillRect(0, 168, W, 32);
+    x.strokeStyle = 'rgba(120,160,255,.25)'; x.lineWidth = 2;
+    x.beginPath(); x.moveTo(0, 168); x.lineTo(W, 168); x.stroke();
+    // 星星
+    for (let i = 0; i < 18; i++) {
+      const sx = (i * 37) % W, sy = (i * 53) % 150;
+      x.globalAlpha = 0.3 + 0.5 * Math.abs(Math.sin(t * 2 + i));
+      x.fillStyle = '#cfe0ff'; x.fillRect(sx, sy, 1.5, 1.5);
+    }
+    x.globalAlpha = 1;
+    // 枪
+    x.save();
+    x.translate(70, 160); x.rotate(-0.55);
+    x.fillStyle = '#3a4d86'; x.beginPath(); x.roundRect ? x.roundRect(-30, -12, 60, 24, 8) : x.rect(-30, -12, 60, 24); x.fill();
+    x.fillStyle = '#39466e'; x.beginPath(); x.roundRect ? x.roundRect(5, -7, 48, 14, 5) : x.rect(5, -7, 48, 14); x.fill();
+    x.fillStyle = '#5a6fae'; x.beginPath(); x.roundRect ? x.roundRect(5, -7, 38, 14, 5) : x.rect(5, -7, 38, 14); x.fill();
+    x.fillStyle = '#232d4d'; x.beginPath(); x.roundRect ? x.roundRect(48, -9, 11, 18, 3) : x.rect(48, -9, 11, 18); x.fill();
+    x.restore();
+    // 子弹（沿轨迹移动）
+    const bx = 40 + ((t * 90) % 260), by = 150 - ((t * 90) % 260) * 0.6;
+    x.save(); x.shadowColor = '#ffd76a'; x.shadowBlur = 8;
+    x.fillStyle = '#fff2c0'; x.beginPath(); x.arc(bx, by, 5, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#ffb83d'; x.beginPath(); x.arc(bx, by, 2.8, 0, Math.PI * 2); x.fill();
+    x.restore();
+    // 小鸟（左右浮动）
+    const bx2 = 240 + Math.sin(t * 1.6) * 22;
+    const by2 = 78 + Math.sin(t * 2.3) * 12;
+    x.save(); x.translate(bx2, by2); x.scale(0.62, 0.62); x.rotate(Math.cos(t * 1.6) * 0.12);
+    x.fillStyle = '#2f7fd0';
+    x.beginPath(); x.moveTo(-16, -6); x.quadraticCurveTo(-28, -12, -26, 0); x.quadraticCurveTo(-28, 12, -16, 6); x.closePath(); x.fill();
+    x.fillStyle = '#4aa8ff';
+    x.beginPath(); x.ellipse(0, 0, 21, 17, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#fdf6e3'; x.beginPath(); x.ellipse(2, 6, 13, 9, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#2f7fd0';
+    x.save(); x.translate(-5, -3); x.rotate(-0.5); x.beginPath(); x.ellipse(-7, 2, 13, 9, 0.3, 0, Math.PI * 2); x.fill(); x.restore();
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(9, -5, 6, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#222'; x.beginPath(); x.arc(10.5, -5, 3.2, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(12, -6.5, 1.2, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#ffb347'; x.beginPath(); x.moveTo(17, 0); x.lineTo(30, 4); x.lineTo(17, 8); x.closePath(); x.fill();
+    x.restore();
+    requestAnimationFrame(draw);
+  })();
+})();
+
+// ===== 卡片预览：小鸟对战 =====
+(function pv3() {
+  const c = document.getElementById("pv3");
+  const x = c.getContext("2d");
+  const W = 320, H = 200;
+  const g = x.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#0b1438"); g.addColorStop(1, "#14275c");
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  function bird(bx, by, face, body, belly, wing, accent, s, flap) {
+    x.save(); x.translate(bx, by); x.scale(s * face, s);
+    x.fillStyle = wing; x.beginPath(); x.moveTo(-16, -6); x.quadraticCurveTo(-30, -14 + flap * 3, -28, 0); x.quadraticCurveTo(-30, 14 + flap * 3, -16, 6); x.closePath(); x.fill();
+    x.fillStyle = body; x.beginPath(); x.ellipse(0, 0, 20, 16, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = belly; x.beginPath(); x.ellipse(2, 6, 13, 9, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = wing; x.save(); x.translate(-5, -3); x.rotate(flap * 0.9); x.beginPath(); x.ellipse(-7, 2, 12, 8, 0.3, 0, Math.PI * 2); x.fill(); x.restore();
+    x.fillStyle = "#fff"; x.beginPath(); x.arc(8, -5, 5.5, 0, Math.PI * 2); x.fill();
+    x.fillStyle = "#222"; x.beginPath(); x.arc(9.5, -5, 3, 0, Math.PI * 2); x.fill();
+    x.fillStyle = accent; x.beginPath(); x.moveTo(16, 0); x.lineTo(28, 4); x.lineTo(16, 8); x.closePath(); x.fill();
+    x.restore();
+  }
+  bird(105, 105, 1, "#4aa8ff", "#fdf6e3", "#2f7fd0", "#ffb347", 1.0, 0.2);
+  bird(215, 105, -1, "#ff6b35", "#ffe3c2", "#e23b1f", "#ffc24b", 1.0, 0.2);
+  x.save(); x.shadowColor = "#c99bff"; x.shadowBlur = 10; x.strokeStyle = "#c99bff"; x.lineWidth = 5; x.lineCap = "round";
+  x.beginPath(); x.moveTo(148, 102); x.lineTo(172, 102); x.stroke(); x.fillStyle = "#fff"; x.beginPath(); x.arc(160, 102, 4, 0, Math.PI * 2); x.fill(); x.restore();
+  x.fillStyle = "#ffd24a"; x.font = "16px sans-serif"; x.textAlign = "center"; x.fillText("★", 260, 40);
+})();
+
+// ===== 卡片预览：五子棋 =====
+(function pv2() {
+  const c = document.getElementById('pv2');
+  const x = c.getContext('2d');
+  const W = 320, H = 200;
+  const g = x.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#cda05a'); g.addColorStop(1, '#a97a36');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const bx = 60, by = 30, size = 140, cell = size / 7;
+  x.strokeStyle = '#5b3a1a'; x.lineWidth = 1.4;
+  for (let i = 0; i < 8; i++) {
+    const p = bx + i * cell;
+    x.beginPath(); x.moveTo(bx, p); x.lineTo(bx + size, p); x.stroke();
+    x.beginPath(); x.moveTo(p, by); x.lineTo(p, by + size); x.stroke();
+  }
+  function stone(px, py, r, black) {
+    const sg = x.createRadialGradient(px - r * 0.3, py - r * 0.3, r * 0.15, px, py, r);
+    if (black) { sg.addColorStop(0, '#666'); sg.addColorStop(1, '#0a0a0a'); }
+    else { sg.addColorStop(0, '#fff'); sg.addColorStop(1, '#c9c9c9'); }
+    x.fillStyle = sg;
+    x.beginPath(); x.arc(px, py, r, 0, Math.PI * 2); x.fill();
+  }
+  stone(bx + 3 * cell, by + 3 * cell, 13, true);
+  stone(bx + 1 * cell, by + 1 * cell, 13, false);
+  stone(bx + 5 * cell, by + 2 * cell, 13, false);
+  stone(bx + 2 * cell, by + 4 * cell, 13, true);
+  x.strokeStyle = 'rgba(255,70,70,.95)'; x.lineWidth = 4; x.lineCap = 'round';
+  x.beginPath();
+  x.moveTo(bx + 1 * cell, by + 1 * cell);
+  x.lineTo(bx + 3 * cell, by + 3 * cell);
+  x.lineTo(bx + 5 * cell, by + 5 * cell);
+  x.stroke();
+})();
+</script>
+</body>
+</html>

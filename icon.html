@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>html,body{margin:0;padding:0;background:#000}canvas{display:block}</style>
+</head>
+<body>
+<canvas id="c" width="1024" height="1024"></canvas>
+<script>
+const c = document.getElementById('c');
+const ctx = c.getContext('2d');
+ctx.scale(2, 2);
+
+function rr(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+// 背景
+const bg = ctx.createLinearGradient(0, 0, 0, 512);
+bg.addColorStop(0, '#0a1130'); bg.addColorStop(1, '#0e1a42');
+ctx.fillStyle = bg; ctx.fillRect(0, 0, 512, 512);
+for (let i = 0; i < 46; i++) {
+  ctx.globalAlpha = 0.2 + Math.random() * 0.55;
+  ctx.fillStyle = '#cfe0ff';
+  ctx.fillRect(Math.random() * 512, Math.random() * 430, 1 + Math.random() * 1.8, 1 + Math.random() * 1.8);
+}
+ctx.globalAlpha = 1;
+
+// 外卡片
+ctx.save();
+rr(46, 46, 420, 420, 40);
+const card = ctx.createLinearGradient(0, 46, 0, 466);
+card.addColorStop(0, '#1c2c64'); card.addColorStop(1, '#0f1a40');
+ctx.fillStyle = card; ctx.fill();
+ctx.strokeStyle = 'rgba(140,175,255,0.55)'; ctx.lineWidth = 3; ctx.stroke();
+ctx.restore();
+
+// 顶部星星
+ctx.save();
+ctx.translate(256, 92);
+ctx.fillStyle = '#ffd24a';
+ctx.shadowColor = '#ffd24a'; ctx.shadowBlur = 14;
+ctx.beginPath();
+for (let i = 0; i < 10; i++) {
+  const a = i * Math.PI / 5;
+  const r = i % 2 === 0 ? 18 : 8;
+  ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+}
+ctx.closePath(); ctx.fill();
+ctx.restore();
+
+// 左缩略卡：枪 VS 鸟
+ctx.save();
+rr(72, 122, 170, 300, 18);
+const t1 = ctx.createLinearGradient(0, 122, 0, 422);
+t1.addColorStop(0, '#12224f'); t1.addColorStop(1, '#0c1738');
+ctx.fillStyle = t1; ctx.fill();
+ctx.strokeStyle = 'rgba(120,160,255,0.4)'; ctx.lineWidth = 2; ctx.stroke();
+ctx.restore();
+
+// 小枪（左下）
+function miniGun(x, y, ang) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(ang);
+  ctx.fillStyle = '#3a4d86'; rr(-26, -11, 52, 22, 8); ctx.fill();
+  ctx.fillStyle = '#39466e'; rr(5, -6, 42, 12, 5); ctx.fill();
+  ctx.fillStyle = '#5a6fae'; rr(5, -6, 32, 12, 5); ctx.fill();
+  ctx.fillStyle = '#232d4d'; rr(42, -8, 10, 16, 3); ctx.fill();
+  ctx.restore();
+}
+miniGun(118, 400, -0.62);
+// 子弹
+ctx.save();
+ctx.shadowColor = '#ffd76a'; ctx.shadowBlur = 8;
+ctx.fillStyle = '#fff2c0'; ctx.beginPath(); ctx.arc(190, 300, 7, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#ffb83d'; ctx.beginPath(); ctx.arc(190, 300, 3.6, 0, Math.PI * 2); ctx.fill();
+ctx.restore();
+// 小蓝鸟（右上）
+function miniBird(x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.rotate(-0.1);
+  ctx.fillStyle = '#2f7fd0';
+  ctx.beginPath(); ctx.moveTo(-16, -6); ctx.quadraticCurveTo(-28, -12, -26, 0); ctx.quadraticCurveTo(-28, 12, -16, 6); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#4aa8ff';
+  ctx.beginPath(); ctx.ellipse(0, 0, 21, 17, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fdf6e3';
+  ctx.beginPath(); ctx.ellipse(2, 6, 13, 9, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#2f7fd0';
+  ctx.save(); ctx.translate(-5, -3); ctx.rotate(-0.5);
+  ctx.beginPath(); ctx.ellipse(-7, 2, 13, 9, 0.3, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(9, -5, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(10.5, -5, 3.2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(12, -6.5, 1.2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffb347';
+  ctx.beginPath(); ctx.moveTo(17, 0); ctx.lineTo(30, 4); ctx.lineTo(17, 8); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+miniBird(200, 170, 0.6);
+
+// 右缩略卡：五子棋
+ctx.save();
+rr(270, 122, 170, 300, 18);
+const t2 = ctx.createLinearGradient(0, 122, 0, 422);
+t2.addColorStop(0, '#dba760'); t2.addColorStop(1, '#b57b38');
+ctx.fillStyle = t2; ctx.fill();
+ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 2; ctx.stroke();
+ctx.restore();
+// 小棋盘
+const bx = 292, by = 150, size = 126, cell = size / 6;
+ctx.strokeStyle = '#5b3a1a'; ctx.lineWidth = 1.4;
+for (let i = 0; i < 7; i++) {
+  const p = bx + i * cell;
+  ctx.beginPath(); ctx.moveTo(bx, p); ctx.lineTo(bx + size, p); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(p, by); ctx.lineTo(p, by + size); ctx.stroke();
+}
+function miniStone(x, y, r, black) {
+  const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.15, x, y, r);
+  if (black) { g.addColorStop(0, '#666'); g.addColorStop(1, '#0a0a0a'); }
+  else { g.addColorStop(0, '#fff'); g.addColorStop(1, '#c9c9c9'); }
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+}
+miniStone(bx + 3 * cell, by + 3 * cell, 11, true);
+miniStone(bx + 1 * cell, by + 1 * cell, 11, false);
+miniStone(bx + 5 * cell, by + 3 * cell, 11, false);
+miniStone(bx + 2 * cell, by + 4 * cell, 11, true);
+ctx.strokeStyle = 'rgba(255,70,70,0.95)'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+ctx.beginPath();
+ctx.moveTo(bx + 1 * cell, by + 1 * cell);
+ctx.lineTo(bx + 3 * cell, by + 3 * cell);
+ctx.lineTo(bx + 5 * cell, by + 5 * cell);
+ctx.stroke();
+</script>
+</body>
+</html>

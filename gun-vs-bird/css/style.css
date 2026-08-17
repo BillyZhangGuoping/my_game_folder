@@ -1,0 +1,197 @@
+/* ============ 枪 VS 鸟 - 全局样式 ============ */
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; overflow:hidden; touch-action:none; -webkit-touch-callout:none; }
+body {
+  background:#0a1030;
+  font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;
+  color:#fff;
+  user-select:none;
+  -webkit-user-select:none;
+}
+#app {
+  position:fixed; inset:0;
+  display:flex; align-items:center; justify-content:center;
+}
+#stage { position:relative; display:inline-block; }
+canvas {
+  display:block;
+  background:#0d1633;
+  box-shadow:0 0 40px rgba(0,0,0,.6);
+  touch-action:none;
+  -webkit-touch-callout:none;
+}
+
+/* ============ 通用面板 ============ */
+.screen {
+  position:absolute; inset:0;
+  display:flex; align-items:center; justify-content:center;
+  background:rgba(6,10,30,.55);
+  backdrop-filter:blur(4px);
+  -webkit-backdrop-filter:blur(4px);
+  z-index:10;
+}
+.hidden { display:none !important; }
+.panel {
+  background:linear-gradient(160deg, rgba(30,42,90,.96), rgba(14,20,50,.96));
+  border:2px solid rgba(120,160,255,.35);
+  border-radius:22px;
+  box-shadow:0 14px 50px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.12);
+  padding:28px 32px;
+  max-width:min(92%,760px);
+  max-height:92%;
+  overflow-y:auto;
+  text-align:center;
+}
+h2 { font-size:30px; margin-bottom:14px; letter-spacing:2px; }
+
+/* ============ 按钮 ============ */
+.btn {
+  display:block; width:100%;
+  padding:13px 20px; margin:8px 0;
+  font-size:18px; font-weight:700; letter-spacing:1px;
+  color:#fff; cursor:pointer;
+  background:linear-gradient(180deg, #3d5be0, #2a3fae);
+  border:2px solid #6f8cff; border-radius:14px;
+  box-shadow:0 4px 0 #1a2a70, 0 8px 16px rgba(0,0,0,.35);
+  transition:transform .08s ease, box-shadow .08s ease, filter .15s;
+  font-family:inherit;
+}
+.btn:hover { filter:brightness(1.15); }
+.btn:active { transform:translateY(3px); box-shadow:0 1px 0 #1a2a70, 0 3px 8px rgba(0,0,0,.35); }
+.btn-primary { background:linear-gradient(180deg, #ff8a3d, #f25f1a); border-color:#ffc07d; box-shadow:0 4px 0 #96380c, 0 8px 16px rgba(0,0,0,.35); }
+.btn-primary:active { box-shadow:0 1px 0 #96380c; }
+.btn-mini { display:inline-block; width:auto; padding:8px 16px; font-size:14px; border-radius:10px; margin:4px; }
+.btn-danger { background:linear-gradient(180deg,#e05252,#a02a2a); border-color:#ff8888; box-shadow:0 3px 0 #6e1b1b; }
+
+/* ============ 主菜单 ============ */
+.menu-panel { width:min(92%,430px); padding:34px 36px; }
+.menu-emoji { font-size:34px; letter-spacing:6px; margin-bottom:4px; }
+.menu-emoji .vs { font-size:22px; color:#ffd24a; font-weight:900; }
+.title { font-size:52px; letter-spacing:6px; font-weight:900;
+  background:linear-gradient(180deg,#fff,#8fc0ff);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  text-shadow:0 0 26px rgba(80,160,255,.35);
+}
+.title .vs2 { background:linear-gradient(180deg,#ffd24a,#ff8a3d); -webkit-background-clip:text; background-clip:text; }
+.subtitle { color:#9db4e8; margin:8px 0 18px; font-size:14px; }
+.star-balance {
+  display:inline-flex; align-items:center; gap:6px;
+  background:rgba(255,210,74,.15);
+  border:2px solid rgba(255,210,74,.55);
+  border-radius:999px; padding:6px 18px; font-size:22px; font-weight:800;
+  color:#ffd24a; margin-bottom:18px;
+}
+.menu-buttons { margin:6px 0 12px; }
+.menu-foot { display:flex; justify-content:space-between; align-items:center; margin-top:8px; }
+.best-tip { font-size:13px; color:#9db4e8; }
+
+/* ============ HUD ============ */
+#hud { position:absolute; inset:0; pointer-events:none; z-index:5; }
+.hud-top { display:flex; justify-content:space-between; padding:12px 16px; }
+.pill {
+  background:rgba(10,16,40,.72);
+  border:1px solid rgba(120,160,255,.35);
+  border-radius:999px; padding:6px 16px; font-size:16px; font-weight:700;
+  display:flex; align-items:center; gap:8px;
+}
+.hud-center .sep { color:#5a6bb0; }
+.hud-right .star-icon { font-size:15px; }
+.hud-right { color:#ffd24a; }
+.hud-left .heart { font-size:17px; }
+.hud-left .heart.lost { opacity:.25; filter:grayscale(1); }
+.hud-bottom {
+  position:absolute; left:16px; right:16px; bottom:12px;
+  display:flex; gap:14px; align-items:flex-end;
+}
+.progress-wrap { flex:1; max-width:320px; background:rgba(10,16,40,.72); border:1px solid rgba(120,160,255,.3); border-radius:12px; padding:8px 12px; }
+.progress-label { font-size:12px; color:#aebbe8; margin-bottom:5px; }
+.progress { height:8px; background:rgba(255,255,255,.14); border-radius:99px; overflow:hidden; }
+.progress-fill { height:100%; width:0%; border-radius:99px; transition:width .15s linear; }
+.fill-time { background:linear-gradient(90deg,#ffd24a,#ff9d2e); }
+.fill-dodge { background:linear-gradient(90deg,#4ae0a0,#2ea8ff); }
+.combo-tag {
+  flex:1; max-width:200px; text-align:right;
+  font-size:18px; font-weight:900; color:#ffb347;
+  text-shadow:0 0 12px rgba(255,140,60,.9);
+}
+.pause-tip {
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  background:rgba(10,16,40,.85); border:2px solid #6f8cff; border-radius:16px;
+  padding:18px 32px; font-size:22px; font-weight:800; letter-spacing:2px;
+}
+
+/* ============ 商店 ============ */
+.shop-panel { width:min(94%,820px); }
+.shop-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+.skin-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:14px; }
+.skin-card {
+  background:linear-gradient(170deg,rgba(48,66,130,.9),rgba(20,30,70,.9));
+  border:2px solid rgba(120,160,255,.3); border-radius:16px; padding:12px;
+  display:flex; flex-direction:column; align-items:center; gap:6px;
+  transition:transform .12s, border-color .12s, box-shadow .12s;
+}
+.skin-card:hover { transform:translateY(-3px); border-color:#7d9bff; box-shadow:0 8px 22px rgba(0,0,0,.45); }
+.skin-card.equipped { border-color:#ffd24a; box-shadow:0 0 18px rgba(255,210,74,.4); }
+.skin-card canvas { width:120px; height:84px; }
+.skin-name { font-size:16px; font-weight:800; }
+.skin-desc { font-size:12px; color:#9db4e8; min-height:32px; }
+.skin-action { width:100%; }
+.skin-price { font-weight:800; color:#ffd24a; font-size:15px; }
+.skin-card .btn:disabled { filter:grayscale(.7) brightness(.7); cursor:not-allowed; transform:none; box-shadow:0 3px 0 #1a2a70; }
+.shop-tip { margin-top:14px; font-size:12px; color:#8fa3d8; }
+
+/* ============ 说明 ============ */
+.help-panel { width:min(94%,660px); text-align:left; }
+.help-body h3 { margin:14px 0 6px; color:#ffd24a; font-size:17px; }
+.help-body p { color:#c6d2f5; font-size:14px; line-height:1.9; margin-bottom:6px; }
+kbd { background:#1b2652; border:1px solid #4a5fae; border-bottom-width:3px; border-radius:6px; padding:1px 8px; font-size:12px; font-family:inherit; }
+.help-foot { display:flex; justify-content:space-between; align-items:center; margin-top:18px; }
+
+/* ============ 结算 ============ */
+.gameover-panel { width:min(92%,520px); }
+.go-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:18px 0; }
+.stat { background:rgba(255,255,255,.07); border:1px solid rgba(120,160,255,.25); border-radius:14px; padding:12px 6px; }
+.stat-num { display:block; font-size:26px; font-weight:900; color:#fff; }
+.stat-label { font-size:12px; color:#9db4e8; }
+.star-yellow { color:#ffd24a; }
+.go-newbest { color:#ffd24a; font-weight:900; font-size:18px; margin-bottom:10px; text-shadow:0 0 14px rgba(255,210,74,.7); }
+.go-buttons { margin-top:8px; }
+/* ============ 虚拟按键（iPad / 触屏） ============ */
+#touch-controls { position:absolute; inset:0; z-index:6; pointer-events:none; }
+#dpad-top, #dpad-bottom {
+  position:absolute; width:150px; height:150px; border-radius:50%;
+  background:rgba(10,16,40,.55);
+  border:2px solid rgba(120,160,255,.45);
+  pointer-events:auto; touch-action:none;
+}
+#dpad-top { left:18px; top:64px; }
+#dpad-bottom { left:18px; bottom:78px; }
+#dpad-top:active, #dpad-bottom:active { background:rgba(30,50,120,.6); }
+.dpad-arrow {
+  position:absolute; color:#fff; font-size:22px; font-weight:900;
+  width:42px; height:42px; line-height:42px; text-align:center;
+  border-radius:10px; background:rgba(40,60,130,.55);
+  user-select:none; -webkit-user-select:none; pointer-events:none;
+}
+.dpad-up { top:5px; left:54px; }
+.dpad-left { left:5px; top:54px; }
+.dpad-down { bottom:5px; left:54px; }
+.dpad-right { right:5px; top:54px; }
+.fire-btn {
+  position:absolute; right:22px; bottom:84px;
+  width:92px; height:92px; border-radius:50%;
+  font-size:38px; line-height:1; color:#fff; cursor:pointer;
+  background:radial-gradient(circle at 35% 30%, rgba(255,150,70,.95), rgba(220,70,20,.92));
+  border:3px solid rgba(255,200,120,.85);
+  box-shadow:0 6px 18px rgba(0,0,0,.45), inset 0 -4px 8px rgba(0,0,0,.3);
+  pointer-events:auto; touch-action:none; font-family:inherit;
+}
+.fire-btn:active { transform:scale(.9); filter:brightness(1.2); }
+
+/* 触屏模式下给按钮让位，压缩 HUD 底部进度条 */
+.touch-mode .hud-bottom { left:182px; right:140px; }
+.touch-mode .progress-wrap { max-width:none; }
+.touch-mode #hud-combo {
+  position:absolute; top:60px; left:50%; transform:translateX(-50%);
+  text-align:center; max-width:none; flex:none;
+}
