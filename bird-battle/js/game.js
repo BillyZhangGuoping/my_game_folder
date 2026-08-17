@@ -248,7 +248,22 @@ function updateTouchControls() {
   const dual = mode === 'dual' && show;
   els.joyRight.classList.toggle('hidden', !dual);
   els.rightBtns.classList.toggle('hidden', !dual);
+  layoutTouchControls();
 }
+function layoutTouchControls() {
+  if (!isTouch) return;
+  const cr = canvas.getBoundingClientRect();
+  const bottomSpace = window.innerHeight - cr.bottom;
+  const base = bottomSpace >= 200;
+  const jl = els.joyLeft, jr = els.joyRight, lb = els.leftBtns, rb = els.rightBtns;
+  if (jl) { jl.style.left = '16px'; jl.style.top = 'auto'; jl.style.bottom = (base ? 18 : 78) + 'px'; }
+  if (jr) { jr.style.right = '16px'; jr.style.top = 'auto'; jr.style.bottom = (base ? 18 : 78) + 'px'; }
+  // 按钮放在摇杆右侧同一排，横屏时叠在画布上
+  if (lb) { lb.style.left = '168px'; lb.style.top = 'auto'; lb.style.bottom = (base ? 18 : 84) + 'px'; }
+  if (rb) { rb.style.right = '168px'; rb.style.top = 'auto'; rb.style.bottom = (base ? 18 : 84) + 'px'; }
+}
+window.addEventListener('resize', () => { if (isTouch) layoutTouchControls(); });
+window.addEventListener('orientationchange', () => { if (isTouch) layoutTouchControls(); });
 function updateStarDisplays() {
   els.menuStars.textContent = save.stars;
   els.shopStars.textContent = save.stars;

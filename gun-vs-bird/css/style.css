@@ -159,7 +159,7 @@ kbd { background:#1b2652; border:1px solid #4a5fae; border-bottom-width:3px; bor
 /* ============ 虚拟按键（iPad / 触屏） ============ */
 #touch-controls { position:absolute; inset:0; z-index:6; pointer-events:none; }
 #dpad-top, #dpad-bottom {
-  position:absolute; width:150px; height:150px; border-radius:50%;
+  position:fixed; width:150px; height:150px; border-radius:50%;
   background:rgba(10,16,40,.55);
   border:2px solid rgba(120,160,255,.45);
   pointer-events:auto; touch-action:none;
@@ -178,7 +178,7 @@ kbd { background:#1b2652; border:1px solid #4a5fae; border-bottom-width:3px; bor
 .dpad-down { bottom:5px; left:54px; }
 .dpad-right { right:5px; top:54px; }
 .fire-btn {
-  position:absolute; right:22px; bottom:84px;
+  position:fixed; right:22px; bottom:84px;
   width:92px; height:92px; border-radius:50%;
   font-size:38px; line-height:1; color:#fff; cursor:pointer;
   background:radial-gradient(circle at 35% 30%, rgba(255,150,70,.95), rgba(220,70,20,.92));

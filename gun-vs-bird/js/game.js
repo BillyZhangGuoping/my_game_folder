@@ -228,7 +228,20 @@ function updateTouchControls() {
   const show = isTouch && screen === 'playing';
   els.touchControls.classList.toggle('hidden', !show);
   if (els.fireBtn) els.fireBtn.classList.toggle('hidden', !(show && mode === 'dual'));
+  layoutTouchControls();
 }
+function layoutTouchControls() {
+  if (!isTouch) return;
+  const cr = canvas.getBoundingClientRect();
+  const bottomSpace = window.innerHeight - cr.bottom;
+  const topSpace = cr.top;
+  const d = els.dpadTop, b = els.dpadBottom, f = els.fireBtn;
+  if (d) { d.style.left = '18px'; d.style.bottom = 'auto'; d.style.top = (topSpace >= 150 ? 12 : 64) + 'px'; }
+  if (b) { b.style.left = '18px'; b.style.top = 'auto'; b.style.bottom = (bottomSpace >= 190 ? 18 : 78) + 'px'; }
+  if (f) { f.style.right = '22px'; f.style.bottom = (bottomSpace >= 190 ? 26 : 84) + 'px'; }
+}
+window.addEventListener('resize', () => { if (isTouch) layoutTouchControls(); });
+window.addEventListener('orientationchange', () => { if (isTouch) layoutTouchControls(); });
 
 // ==================== 游戏状态 ====================
 let screen = 'menu';
