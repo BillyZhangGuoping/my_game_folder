@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>枪击小鸟 🔫🐦</title>
+
+<!-- PWA / 添加到主屏幕 -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a1130">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="枪击小鸟">
+
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="game"></canvas>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="pill hud-timer"><span id="hud-time">45</span>s</div>
+        <div class="pill hud-score hidden" id="hud-dual-score">0 : 0</div>
+        <div class="pill hud-round" id="hud-round">单人射击</div>
+        <div class="pill hud-right"><span class="star-icon">⭐</span><span id="hud-stars">0</span></div>
+      </div>
+      <div class="hud-combo" id="hud-combo" class="hidden">🔥 连击 x<span id="hud-combo-n">0</span></div>
+      <div id="pause-tip" class="pause-tip hidden">已暂停 — 按 P 或 Esc 继续</div>
+    </div>
+
+    <!-- 主菜单 -->
+    <div id="menu" class="screen">
+      <div class="panel">
+        <div class="title-emoji">🔫 🐦</div>
+        <h1>枪击小鸟</h1>
+        <p class="subtitle">休闲射击 · 打中飞鸟赚星星 · 兑换皮肤饲养小鸟</p>
+        <div class="star-balance">
+          <button class="star-btn" id="menu-star" title="星星满10颗变红，点击兑换">⭐</button>
+          <span id="menu-stars">0</span>
+          <span class="pet-avatar"><canvas id="pet-avatar" width="72" height="72"></canvas></span>
+        </div>
+        <div class="menu-buttons">
+          <button class="btn btn-primary" id="btn-single">🐦 单人射击</button>
+          <button class="btn" id="btn-dual">👥 双人分屏</button>
+          <button class="btn" id="btn-gunlib">🔫 枪库</button>
+          <button class="btn" id="btn-exchange">🎁 兑换</button>
+          <button class="btn" id="btn-pet">🐣 饲养小鸟</button>
+          <button class="btn" id="btn-shop">🛍️ 皮肤商店</button>
+          <button class="btn btn-collection" id="btn-collection">🎮 返回游戏合集</button>
+        </div>
+        <p class="mini-tip hidden" id="red-tip">❤️ 星星满 10 颗，点击红色星星去兑换！</p>
+      </div>
+    </div>
+
+    <!-- 枪库 -->
+    <div id="gunlib" class="screen hidden">
+      <div class="panel">
+        <h2>🔫 枪库（全部免费）</h2>
+        <p class="subtitle">外观不同，性能一样，选择你喜欢的！</p>
+        <div id="gun-grid" class="gun-grid"></div>
+        <button class="btn btn-mini" id="btn-gunlib-back">← 返回</button>
+      </div>
+    </div>
+
+    <!-- 兑换 -->
+    <div id="exchange" class="screen hidden">
+      <div class="panel">
+        <h2>🎁 星星兑换</h2>
+        <p class="subtitle">每件奖品消耗 <b>10 颗星星</b></p>
+        <div class="star-balance"><span class="star-icon">⭐</span><span id="ex-stars">0</span></div>
+        <div id="ex-grid" class="ex-grid"></div>
+        <button class="btn btn-mini" id="btn-ex-back">← 返回</button>
+      </div>
+    </div>
+
+    <!-- 饲养 -->
+    <div id="pet" class="screen hidden">
+      <div class="panel">
+        <h2>🐣 饲养专属小鸟</h2>
+        <canvas id="pet-big" width="220" height="160"></canvas>
+        <div id="pet-msg" class="subtitle"></div>
+        <div class="pet-stats">
+          <div class="pet-stat"><span>🍗 饱食度</span><div class="bar"><div class="bar-fill bar-hunger" id="hunger-bar"></div></div></div>
+          <div class="pet-stat"><span>💗 好感度</span><div class="bar"><div class="bar-fill bar-love" id="love-bar"></div></div></div>
+        </div>
+        <div class="pet-btns">
+          <button class="btn" id="btn-feed">🍗 喂食（每天1次）</button>
+          <button class="btn" id="btn-play">🎾 玩耍（每天1次）</button>
+        </div>
+        <button class="btn btn-mini" id="btn-pet-back">← 返回</button>
+      </div>
+    </div>
+
+    <!-- 皮肤商店 -->
+    <div id="shop" class="screen hidden">
+      <div class="panel shop-panel">
+        <h2>🛍️ 小鸟皮肤商店</h2>
+        <div class="shop-top">
+          <div class="star-balance"><span class="star-icon">⭐</span><span id="shop-stars">0</span></div>
+          <button class="btn btn-mini" id="btn-shop-back">← 返回</button>
+        </div>
+        <div id="skin-grid" class="skin-grid"></div>
+        <p class="shop-tip">✨ 皮肤仅改变小鸟外观；部分皮肤需要<b>双人游玩</b>一定次数才能解锁。</p>
+      </div>
+    </div>
+
+    <!-- 结算 -->
+    <div id="gameover" class="screen hidden">
+      <div class="panel">
+        <h2 id="go-title">🎉 时间到！</h2>
+        <div class="go-stats">
+          <div class="stat"><span class="stat-num" id="go-score">0</span><span class="stat-label">击中数量</span></div>
+          <div class="stat"><span class="stat-num star-yellow" id="go-stars">+0</span><span class="stat-label">获得星星</span></div>
+        </div>
+        <div id="go-winner" class="go-winner hidden"></div>
+        <div class="go-buttons">
+          <button class="btn btn-primary" id="btn-again">🔁 再来一局</button>
+          <button class="btn" id="btn-gomenu">🏠 返回菜单</button>
+          <button class="btn btn-collection" id="btn-gocollection">🎮 返回游戏合集</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 虚拟射击按钮（iPad / 触屏） -->
+    <div id="touch-controls" class="hidden">
+      <button class="vbtn" id="btn-fire1">🔫</button>
+      <button class="vbtn hidden" id="btn-fire2">🔫</button>
+    </div>
+  </div>
+</div>
+<script src="js/data.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

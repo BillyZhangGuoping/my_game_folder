@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;background:#000}canvas{display:block}</style>
+</head>
+<body>
+<canvas id="c" width="1024" height="1024"></canvas>
+<script>
+const c=document.getElementById('c');const x=c.getContext('2d');x.scale(2,2);
+function rr(x0,y0,w,h,r){x.beginPath();x.moveTo(x0+r,y0);x.arcTo(x0+w,y0,x0+w,y0+h,r);x.arcTo(x0+w,y0+h,x0,y0+h,r);x.arcTo(x0,y0+h,x0,y0,r);x.arcTo(x0,y0,x0+w,y0,r);x.closePath();x.fill();}
+const bg=x.createLinearGradient(0,0,0,512);bg.addColorStop(0,'#0a1130');bg.addColorStop(1,'#13214e');x.fillStyle=bg;x.fillRect(0,0,512,512);
+for(let i=0;i<44;i++){x.globalAlpha=0.2+Math.random()*0.55;x.fillStyle='#cfe0ff';x.fillRect(Math.random()*512,Math.random()*430,1+Math.random()*1.8,1+Math.random()*1.8);}x.globalAlpha=1;
+x.fillStyle='rgba(10,16,40,0.7)';x.fillRect(0,448,512,64);
+// 枪（左下，朝右上）
+x.save();x.translate(140,410);x.rotate(-0.62);
+x.fillStyle='#4a5f9e';x.beginPath();x.arc(0,0,22,0,Math.PI*2);x.fill();
+x.fillStyle='#39466e';rr(8,-8,44,16,5);
+x.fillStyle='#232d4d';rr(48,-11,14,22,4);
+x.restore();
+// 子弹
+x.save();x.shadowColor='#ffd76a';x.shadowBlur=12;x.fillStyle='#fff2c0';x.beginPath();x.arc(250,290,8,0,Math.PI*2);x.fill();x.fillStyle='#ffb83d';x.beginPath();x.arc(250,290,4.5,0,Math.PI*2);x.fill();x.restore();
+// 小鸟（右上，朝右飞）
+x.save();x.translate(352,180);x.scale(1.6,1.6);x.rotate(-0.08);
+x.fillStyle='#2f7fd0';x.beginPath();x.moveTo(-16,-6);x.quadraticCurveTo(-30,-14,-28,0);x.quadraticCurveTo(-30,14,-16,6);x.closePath();x.fill();
+x.fillStyle='#4aa8ff';x.beginPath();x.ellipse(0,0,20,16,0,0,Math.PI*2);x.fill();
+x.fillStyle='#fdf6e3';x.beginPath();x.ellipse(2,6,13,9,0,0,Math.PI*2);x.fill();
+x.fillStyle='#fff';x.beginPath();x.arc(8,-5,5.5,0,Math.PI*2);x.fill();
+x.fillStyle='#222';x.beginPath();x.arc(9.5,-5,3,0,Math.PI*2);x.fill();
+x.fillStyle='#ffb347';x.beginPath();x.moveTo(16,0);x.lineTo(28,4);x.lineTo(16,8);x.closePath();x.fill();
+x.restore();
+// 星星
+x.save();x.translate(120,120);x.fillStyle='#ffd24a';x.shadowColor='#ffd24a';x.shadowBlur=12;x.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5;const rr2=i%2===0?16:7;x.lineTo(Math.cos(a)*rr2,Math.sin(a)*rr2);}x.closePath();x.fill();x.restore();
+x.fillStyle='#ffd24a';x.font='900 18px sans-serif';x.textAlign='center';x.fillText('★',400,80);
+</script>
+</body>
+</html>

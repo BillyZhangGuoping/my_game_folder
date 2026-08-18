@@ -106,6 +106,14 @@ footer { margin-top:22px; color:#7f93c8; font-size:13px; line-height:1.8; }
         <span class="tag">单人 / 双人对战</span>
       </div>
     </a>
+    <a class="card" href="shoot-birds/">
+      <div class="thumb"><canvas id="pv4" width="320" height="200"></canvas></div>
+      <div class="meta">
+        <h2>🔫🐦 枪击小鸟</h2>
+        <p>休闲射击：打飞鸟赚星星，兑换皮肤、饲养专属小鸟！</p>
+        <span class="tag">单人 / 双人分屏</span>
+      </div>
+    </a>
   </div>
   <footer>
     💡 想全屏像 App 一样玩？在 iPad 的 Safari 里「分享 → 添加到主屏幕」<br>
@@ -225,6 +233,26 @@ for (let i = 0; i < 90; i++) stars.push({ x: Math.random(), y: Math.random(), r:
   x.save(); x.shadowColor = "#c99bff"; x.shadowBlur = 10; x.strokeStyle = "#c99bff"; x.lineWidth = 5; x.lineCap = "round";
   x.beginPath(); x.moveTo(148, 102); x.lineTo(172, 102); x.stroke(); x.fillStyle = "#fff"; x.beginPath(); x.arc(160, 102, 4, 0, Math.PI * 2); x.fill(); x.restore();
   x.fillStyle = "#ffd24a"; x.font = "16px sans-serif"; x.textAlign = "center"; x.fillText("★", 260, 40);
+})();
+
+// ===== 卡片预览：枪击小鸟 =====
+(function pv4() {
+  const c = document.getElementById("pv4");
+  const x = c.getContext("2d");
+  const W = 320, H = 200;
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#0b1438"); g.addColorStop(1, "#14275c");
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = "#ffd24a"; x.font = "16px sans-serif"; x.textAlign = "center"; x.fillText("★", 60, 40);
+  x.save(); x.translate(60, 150); x.rotate(-0.6);
+  x.fillStyle = "#4a5f9e"; x.beginPath(); x.arc(0, 0, 14, 0, Math.PI * 2); x.fill();
+  x.fillStyle = "#39466e"; x.fillRect(5, -5, 30, 10); x.fillStyle = "#232d4d"; x.fillRect(32, -7, 9, 14);
+  x.restore();
+  x.save(); x.shadowColor = "#ffd76a"; x.shadowBlur = 8; x.fillStyle = "#fff2c0"; x.beginPath(); x.arc(150, 110, 6, 0, Math.PI * 2); x.fill(); x.restore();
+  x.save(); x.translate(230, 70);
+  x.fillStyle = "#4aa8ff"; x.beginPath(); x.ellipse(0, 0, 20, 16, 0, 0, Math.PI * 2); x.fill();
+  x.fillStyle = "#fdf6e3"; x.beginPath(); x.ellipse(2, 6, 13, 9, 0, 0, Math.PI * 2); x.fill();
+  x.fillStyle = "#ffb347"; x.beginPath(); x.moveTo(16, 0); x.lineTo(28, 4); x.lineTo(16, 8); x.closePath(); x.fill();
+  x.restore();
 })();
 
 // ===== 卡片预览：五子棋 =====
