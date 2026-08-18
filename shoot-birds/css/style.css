@@ -140,3 +140,7 @@ h2 { font-size:24px; letter-spacing:2px; margin-bottom:10px; }
 .stat-label { font-size:12px; color:#9db4e8; }
 .star-yellow { color:#ffd24a; }
 .go-winner { margin:10px 0; font-size:18px; font-weight:900; color:#7ce8ff; }
+/* ============ 小鸟大图预览 ============ */
+#pv-canvas { width:480px; max-width:80vw; height:360px; background:rgba(255,255,255,0.04); border-radius:16px; }
+.pv-btns { display:flex; justify-content:center; gap:8px; margin-top:10px; }
+.pv-btns .btn { margin:2px; }

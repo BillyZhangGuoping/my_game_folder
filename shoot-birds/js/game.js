@@ -61,7 +61,9 @@ const els = {
   btnSingle: $('btn-single'), btnDual: $('btn-dual'), btnGunlib: $('btn-gunlib'), btnExchange: $('btn-exchange'), btnPet: $('btn-pet'), btnShop: $('btn-shop'), btnCollection: $('btn-collection'),
   btnGunlibBack: $('btn-gunlib-back'), btnExBack: $('btn-ex-back'), btnPetBack: $('btn-pet-back'), btnShopBack: $('btn-shop-back'),
   btnFeed: $('btn-feed'), btnPlay: $('btn-play'),
-  btnAgain: $('btn-again'), btnGomenu: $('btn-gomenu'), btnGoCollection: $('btn-gocollection')
+  btnAgain: $('btn-again'), btnGomenu: $('btn-gomenu'), btnGoCollection: $('btn-gocollection'),
+  preview: $('preview'), pvName: $('pv-name'), pvCanvas: $('pv-canvas'), pvDesc: $('pv-desc'),
+  btnPvPrev: $('btn-pv-prev'), btnPvNext: $('btn-pv-next'), btnPvClose: $('btn-pv-close')
 };
 
 // ==================== 工具 ====================
@@ -197,6 +199,7 @@ let combo = 0, maxCombo = 0, roundStars = 0;
 let score1 = 0, score2 = 0;
 let spawnT = 0;
 let menuT = 0;
+let previewIdx = 0;
 
 const GUN_Y = H - 44;// ==================== 屏幕 ====================
 function showScreen(name) {
@@ -208,6 +211,7 @@ function showScreen(name) {
   set(els.pet, name === 'pet');
   set(els.shop, name === 'shop');
   set(els.gameover, name === 'gameover');
+  set(els.preview, name === 'preview');
   set(els.hud, name === 'playing');
   if (name !== 'playing') els.pauseTip.classList.add('hidden');
   updateTouchControls();
@@ -338,7 +342,7 @@ function renderPet() {
   els.btnPlay.textContent = p.lastPlay === t ? '🎾 今天已玩耍' : '🎾 玩耍（每天1次）';
   drawPetShape();
 }
-function drawPetShape() {
+function drawPetShape(t) {
   const skin = getSkin(save.selectedSkin);
   const c = els.petBig.getContext('2d');
   c.clearRect(0, 0, 220, 160);
@@ -346,7 +350,7 @@ function drawPetShape() {
   c.beginPath(); c.arc(110, 80, 56, 0, Math.PI * 2); c.fill();
   const p = save.pet;
   const sad = p.owned && p.hunger < 30;
-  drawBirdShape(c, 110, 84, skin, 0, 0, 1.6, 1, sad ? 0.7 : 1, sad);
+  drawPetBird(c, skin, 110, 84, t || 0, 1.6, { sad: sad, calm: true });
   if (p.owned && p.hunger >= 60 && p.affection >= 60) {
     c.fillStyle = '#ffd24a';
     c.font = '14px sans-serif';
@@ -365,6 +369,7 @@ function renderShop() {
     const cv = document.createElement('canvas');
     cv.width = 240; cv.height = 140;
     drawSkinPreview(cv.getContext('2d'), skin);
+    cv.addEventListener('click', () => openPreview(SKINS.indexOf(skin)));
     const name = document.createElement('div');
     name.className = 'skin-name'; name.textContent = skin.name;
     const desc = document.createElement('div');
@@ -401,7 +406,7 @@ function renderShop() {
 }
 
 // ==================== 小鸟头像 ====================
-function drawPetAvatar() {
+function drawPetAvatar(t) {
   const c = els.petAvatar;
   if (!c) return;
   const cc = c.getContext('2d');
@@ -414,7 +419,21 @@ function drawPetAvatar() {
     return;
   }
   const skin = getSkin(save.selectedSkin);
-  drawBirdShape(cc, 36, 38, skin, 0, 0, 1.3, 1, 1, false);
+  drawPetBird(cc, skin, 36, 38, t || 0, 1.3, { calm: true });
+}
+function drawPreviewBird(t) {
+  const c = els.pvCanvas;
+  if (!c) return;
+  const cc = c.getContext('2d');
+  cc.clearRect(0, 0, 480, 360);
+  cc.fillStyle = 'rgba(255,255,255,0.05)';
+  cc.beginPath(); cc.arc(240, 175, 118, 0, Math.PI * 2); cc.fill();
+  const skin = SKINS[previewIdx];
+  drawPetBird(cc, skin, 240, 178, t, 3.2, { tilt: Math.sin(t * 0.6) * 0.08 });
+  cc.fillStyle = 'rgba(255,255,255,0.4)';
+  cc.font = '900 20px "Microsoft YaHei", sans-serif';
+  cc.textAlign = 'center';
+  cc.fillText(skin.name, 240, 330);
 }// ==================== 开局 ====================
 function startGame(m) {
   mode = m;
@@ -783,6 +802,200 @@ function drawBirdShape(c, x, y, skin, flap, tilt, scale, facing, alpha, sad) {
   }
   c.restore();
 }
+// ---- 每种小鸟独立造型（宠物/皮肤） ----
+function drawPetBird(c, skin, x, y, t, scale, opts) {
+  opts = opts || {};
+  const s = scale || 1;
+  const face = opts.facing === undefined ? 1 : opts.facing;
+  const alpha = opts.alpha === undefined ? 1 : opts.alpha;
+  const flap = Math.sin(t * 7) * (opts.calm ? 0.16 : 0.3);
+  c.save();
+  c.globalAlpha = alpha;
+  c.translate(x, y);
+  c.scale(s * face, s);
+  c.rotate(opts.tilt || 0);
+  const id = skin.id;
+  if (id === 'golden') { c.shadowColor = '#ffd98a'; c.shadowBlur = 18; }
+  else if (id === 'phoenix') { c.shadowColor = '#ff8a3d'; c.shadowBlur = 14; }
+  if (id === 'sparrow') mdl_sparrow(c, skin, flap, t);
+  else if (id === 'canary') mdl_canary(c, skin, flap, t);
+  else if (id === 'bluejay') mdl_bluejay(c, skin, flap, t);
+  else if (id === 'rainbow') mdl_rainbow(c, skin, flap, t);
+  else if (id === 'phoenix') mdl_phoenix(c, skin, flap, t);
+  else if (id === 'crystal') mdl_crystal(c, skin, flap, t);
+  else mdl_golden(c, skin, flap, t);
+  c.shadowBlur = 0;
+  if (opts.sad) {
+    c.fillStyle = 'rgba(90,140,255,0.9)';
+    c.beginPath(); c.ellipse(11, 2, 2, 3, 0, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = 'rgba(90,140,255,0.8)';
+    c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(4, -2); c.lineTo(12, 0); c.stroke();
+  }
+  c.restore();
+}
+function mdl_sparrow(c, skin, flap, t) {
+  c.fillStyle = skin.body;
+  c.beginPath(); c.ellipse(-1, 0, 18, 14, 0, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(10, -9, 9, 0, Math.PI * 2); c.fill();
+  c.fillStyle = skin.wing;
+  c.beginPath(); c.moveTo(-16, -3); c.lineTo(-26, -8 + flap * 2); c.lineTo(-16, 5); c.closePath(); c.fill();
+  c.save(); c.translate(-4, -2); c.rotate(flap * 0.9);
+  c.beginPath(); c.ellipse(-6, 2, 11, 7, 0.3, 0, Math.PI * 2); c.fill();
+  c.restore();
+  c.fillStyle = skin.belly;
+  c.beginPath(); c.ellipse(1, 6, 11, 8, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(12, -10, 4.2, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#222'; c.beginPath(); c.arc(13.2, -10, 2.3, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(14, -11, 0.9, 0, Math.PI * 2); c.fill();
+  c.fillStyle = skin.accent;
+  c.beginPath(); c.moveTo(19, -8); c.lineTo(26, -5); c.lineTo(19, -3); c.closePath(); c.fill();
+}
+function mdl_canary(c, skin, flap, t) {
+  c.fillStyle = skin.body;
+  c.beginPath(); c.ellipse(0, 2, 19, 17, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = skin.wing;
+  c.beginPath(); c.moveTo(-16, -2); c.lineTo(-25, -6 + flap * 2); c.lineTo(-16, 6); c.closePath(); c.fill();
+  c.fillStyle = skin.belly;
+  c.beginPath(); c.ellipse(2, 9, 13, 10, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = skin.wing;
+  c.save(); c.translate(-4, -1); c.rotate(flap * 0.8);
+  c.beginPath(); c.ellipse(-6, 2, 10, 7, 0.3, 0, Math.PI * 2); c.fill();
+  c.restore();
+  c.strokeStyle = skin.wing; c.lineWidth = 2; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(2, -15); c.quadraticCurveTo(0, -22, -4, -24); c.stroke();
+  c.beginPath(); c.moveTo(6, -15); c.quadraticCurveTo(6, -22, 3, -25); c.stroke();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(9, -5, 4.6, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#222'; c.beginPath(); c.arc(10.2, -5, 2.5, 0, Math.PI * 2); c.fill();
+  c.fillStyle = skin.accent;
+  c.beginPath(); c.moveTo(15, -2); c.lineTo(24, 0); c.lineTo(15, 4); c.closePath(); c.fill();
+}
+function mdl_bluejay(c, skin, flap, t) {
+  c.fillStyle = skin.wing;
+  c.beginPath(); c.moveTo(-16, -4);
+  c.quadraticCurveTo(-34, -16 + flap * 3, -32, 0);
+  c.quadraticCurveTo(-34, 16 + flap * 3, -16, 5);
+  c.closePath(); c.fill();
+  c.fillStyle = skin.body;
+  c.beginPath(); c.ellipse(0, 0, 20, 13, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = skin.belly;
+  c.beginPath(); c.ellipse(2, 5, 13, 8, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = skin.wing;
+  c.save(); c.translate(-5, -2); c.rotate(flap * 0.8);
+  c.beginPath(); c.ellipse(-7, 2, 12, 7, 0.3, 0, Math.PI * 2); c.fill();
+  c.restore();
+  c.fillStyle = skin.wing;
+  c.beginPath();
+  c.moveTo(-2, -12);
+  c.quadraticCurveTo(6, -26, 16, -24);
+  c.quadraticCurveTo(8, -20, 12, -11);
+  c.closePath(); c.fill();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(8, -4, 4.4, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#222'; c.beginPath(); c.arc(9.3, -4, 2.4, 0, Math.PI * 2); c.fill();
+  c.fillStyle = skin.accent;
+  c.beginPath(); c.moveTo(18, -1); c.lineTo(29, 1); c.lineTo(18, 5); c.closePath(); c.fill();
+}
+function mdl_rainbow(c, skin, flap, t) {
+  const body = 'hsl(' + ((t * 80) % 360) + ',85%,62%)';
+  const wing = 'hsl(' + ((t * 80 + 60) % 360) + ',80%,65%)';
+  c.fillStyle = wing;
+  c.beginPath(); c.moveTo(-16, -5);
+  for (let i = 0; i <= 4; i++) {
+    const px = -16 - i * 5, py = -6 + Math.sin(t * 6 + i) * 5;
+    c.quadraticCurveTo(px - 2, py + 6, px, py);
+  }
+  c.closePath(); c.fill();
+  c.fillStyle = body;
+  c.beginPath(); c.ellipse(0, 0, 19, 15, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#ffffff';
+  c.beginPath(); c.ellipse(2, 6, 12, 8, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = wing;
+  c.save(); c.translate(-5, -2); c.rotate(flap * 0.9);
+  c.beginPath(); c.ellipse(-7, 2, 13, 7, 0.3, 0, Math.PI * 2); c.fill();
+  c.restore();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(8, -5, 4.6, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#222'; c.beginPath(); c.arc(9.3, -5, 2.4, 0, Math.PI * 2); c.fill();
+  c.fillStyle = skin.accent;
+  c.beginPath(); c.moveTo(17, 0); c.lineTo(27, 3); c.lineTo(17, 6); c.closePath(); c.fill();
+  for (let i = 0; i < 4; i++) {
+    const a = t * 2 + i * 1.7;
+    c.fillStyle = 'rgba(255,255,255,0.7)';
+    c.beginPath(); c.arc(Math.cos(a) * 22, Math.sin(a) * 10 - 6, 1.5, 0, Math.PI * 2); c.fill();
+  }
+}
+function mdl_phoenix(c, skin, flap, t) {
+  for (let i = 0; i < 3; i++) {
+    c.fillStyle = i === 0 ? 'rgba(255,220,120,0.9)' : (i === 1 ? 'rgba(255,140,50,0.8)' : 'rgba(230,70,30,0.6)');
+    c.beginPath();
+    c.moveTo(-16, -4 + i);
+    c.quadraticCurveTo(-34 - i * 6, -12 + Math.sin(t * 14 + i * 2) * 5, -40 - i * 6, 0);
+    c.quadraticCurveTo(-34 - i * 6, 12 + Math.sin(t * 14 + i * 2) * 5, -16, 4 - i);
+    c.closePath(); c.fill();
+  }
+  c.fillStyle = skin.body;
+  c.beginPath(); c.ellipse(0, 0, 20, 15, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = skin.belly;
+  c.beginPath(); c.ellipse(2, 6, 13, 9, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = skin.wing;
+  c.save(); c.translate(-4, -3); c.rotate(flap * 0.7);
+  c.beginPath(); c.ellipse(-8, 3, 14, 8, 0.3, 0, Math.PI * 2); c.fill();
+  c.restore();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(8, -5, 4.8, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#222'; c.beginPath(); c.arc(9.3, -5, 2.5, 0, Math.PI * 2); c.fill();
+  c.fillStyle = skin.accent;
+  c.beginPath(); c.moveTo(18, 0); c.lineTo(29, 3); c.lineTo(18, 7); c.closePath(); c.fill();
+}
+function mdl_crystal(c, skin, flap, t) {
+  c.fillStyle = skin.wing;
+  c.beginPath();
+  c.moveTo(-16, -4);
+  c.lineTo(-30, -14 + flap * 3);
+  c.lineTo(-22, 0);
+  c.lineTo(-30, 14 + flap * 3);
+  c.lineTo(-16, 5);
+  c.closePath(); c.fill();
+  c.fillStyle = skin.body;
+  c.beginPath();
+  c.moveTo(0, -18);
+  c.lineTo(16, -10);
+  c.lineTo(18, 6);
+  c.lineTo(6, 16);
+  c.lineTo(-12, 12);
+  c.lineTo(-16, -6);
+  c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,0.5)';
+  c.lineWidth = 1;
+  c.beginPath(); c.moveTo(0, -18); c.lineTo(2, 0); c.stroke();
+  c.beginPath(); c.moveTo(16, -10); c.lineTo(2, 0); c.stroke();
+  c.beginPath(); c.moveTo(18, 6); c.lineTo(2, 0); c.stroke();
+  c.fillStyle = skin.wing;
+  c.save(); c.translate(-4, -2); c.rotate(flap * 0.6);
+  c.beginPath();
+  c.moveTo(-4, -8); c.lineTo(-18, -16); c.lineTo(-16, 0); c.lineTo(-8, 6);
+  c.closePath(); c.fill();
+  c.restore();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(8, -6, 4.4, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#3a3f66'; c.beginPath(); c.arc(9.3, -6, 2.3, 0, Math.PI * 2); c.fill();
+  c.fillStyle = skin.accent;
+  c.beginPath(); c.moveTo(17, 2); c.lineTo(28, 4); c.lineTo(17, 7); c.closePath(); c.fill();
+}
+function mdl_golden(c, skin, flap, t) {
+  c.strokeStyle = '#ffd98a';
+  c.lineWidth = 3.5;
+  c.beginPath(); c.ellipse(4, -22, 9, 3.4, 0, 0, Math.PI * 2); c.stroke();
+  c.fillStyle = skin.body;
+  c.beginPath(); c.ellipse(0, 0, 19, 15, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = skin.belly;
+  c.beginPath(); c.ellipse(2, 6, 12, 9, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = skin.wing;
+  c.save(); c.translate(-6, -4); c.rotate(-0.4 + flap * 0.4);
+  c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(-14, -22, -4, -26); c.quadraticCurveTo(4, -18, 2, -8); c.closePath(); c.fill();
+  c.restore();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(8, -5, 4.6, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#8a6a00'; c.beginPath(); c.arc(9.3, -5, 2.4, 0, Math.PI * 2); c.fill();
+  c.fillStyle = skin.accent;
+  c.beginPath(); c.moveTo(17, 0); c.lineTo(27, 3); c.lineTo(17, 6); c.closePath(); c.fill();
+}
 function drawGun(gun, t) {
   const g = getGun(save.gun);
   ctx.save();
@@ -830,7 +1043,7 @@ function drawSkinPreview(c, skin) {
   c.clearRect(0, 0, 240, 140);
   c.fillStyle = 'rgba(255,255,255,0.06)';
   c.beginPath(); c.arc(120, 70, 52, 0, Math.PI * 2); c.fill();
-  drawBirdShape(c, 120, 74, skin, 0, 0, 1.5, 1, 1, false);
+  drawPetBird(c, skin, 120, 74, 0.8, 1.5, {});
 }
 function drawTargetBird(b, t) {
   drawBirdShape(ctx, b.x, b.y, { id: 'target', body: b.body, belly: '#fff', wing: b.wing, accent: '#222' }, Math.sin(b.flapT * 8), clamp(b.vx / 300, -1, 1) * 0.2, b.r / 16, b.vx < 0 ? 1 : -1, 1, false);
@@ -916,8 +1129,8 @@ function draw(t) {
     drawBullets();
     for (const gun of guns) drawGun(gun, t);
   } else if (screen === 'menu') {
-    drawBirdShape(ctx, W * 0.3 + Math.sin(t * 0.4) * 60, H * 0.3, getSkin(save.selectedSkin), Math.sin(t * 8), 0, 1, 1, 0.85, false);
-    drawBirdShape(ctx, W * 0.7 + Math.cos(t * 0.3) * 60, H * 0.55, getSkin('canary'), Math.sin(t * 7 + 2), 0, 1, -1, 0.7, false);
+    drawPetBird(ctx, getSkin(save.selectedSkin), W * 0.3 + Math.sin(t * 0.4) * 60, H * 0.3, t, 1, { facing: 1, alpha: 0.85, calm: true });
+    drawPetBird(ctx, getSkin('canary'), W * 0.7 + Math.cos(t * 0.3) * 60, H * 0.55, t, 1, { facing: -1, alpha: 0.7, calm: true });
   }
   drawParticles();
   drawPopups();
@@ -926,6 +1139,22 @@ function draw(t) {
   vg.addColorStop(1, 'rgba(0,0,0,0.25)');
   ctx.fillStyle = vg;
   ctx.fillRect(0, 0, W, H);
+  if (screen === 'menu') drawPetAvatar(t);
+  if (screen === 'pet') drawPetShape(t);
+  if (screen === 'preview') drawPreviewBird(t);
+}
+
+// ==================== 小鸟大图预览 ====================
+function openPreview(idx) {
+  previewIdx = ((idx % SKINS.length) + SKINS.length) % SKINS.length;
+  const skin = SKINS[previewIdx];
+  els.pvName.textContent = skin.name;
+  let state;
+  if (save.ownedSkins.includes(skin.id)) state = '✅ 已拥有';
+  else if (save.dualRounds >= skin.dual) state = '⭐ 价格 ' + skin.price + ' 星';
+  else state = '🔒 需双人游玩 ' + skin.dual + ' 次解锁';
+  els.pvDesc.textContent = skin.desc + '｜' + state;
+  showScreen('preview');
 }
 
 // ==================== 按钮 ====================
@@ -970,6 +1199,9 @@ wireBtnClick(els.menuStar, () => {
   else addPopup(W / 2, H * 0.45, '还需要 ' + (RED_STAR_AT - save.stars) + ' 颗星星', '#ff6b6b', 1.4, 18);
 });
 wireBtnClick(els.btnAgain, () => { sound('ui'); startGame(mode); });
+wireBtnClick(els.btnPvPrev, () => { sound('ui'); openPreview(previewIdx - 1); });
+wireBtnClick(els.btnPvNext, () => { sound('ui'); openPreview(previewIdx + 1); });
+wireBtnClick(els.btnPvClose, () => { sound('ui'); showScreen('shop'); renderShop(); });
 wireBtnClick(els.btnGomenu, () => { sound('ui'); showScreen('menu'); updateStarDisplay(); });
 
 // ==================== 启动 ====================
