@@ -72,7 +72,7 @@ echo  Close this window to stop the server.
 echo.
 echo  ================================================
 echo.
-"%PY%" -m http.server 8080
+"%PY%" server.py
 pause
 exit /b
 
