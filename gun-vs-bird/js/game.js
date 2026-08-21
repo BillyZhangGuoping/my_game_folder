@@ -150,6 +150,11 @@ const isTouch = typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0
 const vkeys = { left: false, right: false, up: false, down: false };   // 小鸟方向
 const gkeys = { left: false, right: false };                            // 枪瞄准方向
 let vFire = false;                                                      // 射击按钮
+const activePointers = new Set();
+let ghostGuardUntil = 0;
+document.addEventListener('click', (e) => {
+  if (performance.now() < ghostGuardUntil) { e.stopPropagation(); e.preventDefault(); }
+}, true);
 if (isTouch && document.body) document.body.classList.add('touch-mode');
 
 function wireDpad(el, target) {
@@ -168,12 +173,14 @@ function wireDpad(el, target) {
   function release(e) {
     if (pid === e.pointerId) {
       pid = null;
+      activePointers.delete(e.pointerId);
       target.left = target.right = target.up = target.down = false;
     }
   }
   el.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     pid = e.pointerId;
+    activePointers.add(e.pointerId);
     if (el.setPointerCapture) el.setPointerCapture(e.pointerId);
     update(e);
   });
@@ -200,6 +207,7 @@ if (els.dpadBottom) {
   function bRelease(e) {
     if (pid === e.pointerId) {
       pid = null;
+      activePointers.delete(e.pointerId);
       gkeys.left = gkeys.right = false;
       vkeys.left = vkeys.right = vkeys.up = vkeys.down = false;
     }
@@ -207,6 +215,7 @@ if (els.dpadBottom) {
   els.dpadBottom.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     pid = e.pointerId;
+    activePointers.add(e.pointerId);
     if (els.dpadBottom.setPointerCapture) els.dpadBottom.setPointerCapture(e.pointerId);
     bUpdate(e);
   });
@@ -217,15 +226,32 @@ if (els.dpadBottom) {
 
 // 射击按钮：双人模式按住开火
 if (els.fireBtn) {
-  els.fireBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); vFire = true; });
-  els.fireBtn.addEventListener('pointerup', () => { vFire = false; });
-  els.fireBtn.addEventListener('pointercancel', () => { vFire = false; });
+  els.fireBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); activePointers.add(e.pointerId); vFire = true; });
+  els.fireBtn.addEventListener('pointerup', (e) => { activePointers.delete(e.pointerId); vFire = false; });
+  els.fireBtn.addEventListener('pointercancel', (e) => { activePointers.delete(e.pointerId); vFire = false; });
   els.fireBtn.addEventListener('pointerleave', () => { vFire = false; });
 }
 
+function releaseInputState() {
+  const ctrls = [els.dpadTop, els.dpadBottom, els.fireBtn];
+  for (const el of ctrls) {
+    if (!el) continue;
+    for (const id of activePointers) {
+      if (el.hasPointerCapture && el.hasPointerCapture(id)) {
+        try { el.releasePointerCapture(id); } catch (err) { /* ignore */ }
+      }
+    }
+  }
+  activePointers.clear();
+  vkeys.left = vkeys.right = vkeys.up = vkeys.down = false;
+  gkeys.left = gkeys.right = false;
+  vFire = false;
+  ghostGuardUntil = performance.now() + 300;
+}
 function updateTouchControls() {
   if (!els.touchControls) return;
   const show = isTouch && screen === 'playing';
+  if (!show) releaseInputState();
   els.touchControls.classList.toggle('hidden', !show);
   if (els.fireBtn) els.fireBtn.classList.toggle('hidden', !(show && mode === 'dual'));
   layoutTouchControls();
@@ -290,6 +316,7 @@ function updateStarDisplays() {
 // ==================== 开始 / 结束 ====================
 function startGame(m) {
   mode = m;
+  releaseInputState();
   gameTime = 0; level = 1;
   hp = BIRD_CFG.startHP;
   dodges = 0; combo = 0; maxCombo = 0; comboAge = 0;
@@ -1085,7 +1112,7 @@ if (typeof window !== 'undefined' && window.__GVB_DEBUG__) {
     get vkeys() { return vkeys; },
     get gkeys() { return gkeys; },
     get vFire() { return vFire; },
-    startGame
+    startGame, gameOver
   };
 }
 })();

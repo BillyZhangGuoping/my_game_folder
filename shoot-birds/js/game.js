@@ -121,6 +121,12 @@ window.addEventListener('blur', () => { if (screen === 'playing') togglePause();
 window.addEventListener('pointerdown', () => ensureAudio(), { once: true });
 
 const isTouch = typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0;
+// —— iOS 触摸防护 ——
+const activePointers = new Set();
+let ghostGuardUntil = 0;
+document.addEventListener('click', (e) => {
+  if (performance.now() < ghostGuardUntil) { e.stopPropagation(); e.preventDefault(); }
+}, true);
 
 // 指针（鼠标/触摸瞄准）
 const pointer = { x: W / 2, y: 120, down: false, inLeft: true };
@@ -177,9 +183,9 @@ function keyboardAim() {
 const input = { p1: { fire: false }, p2: { fire: false } };
 function wireFireBtn(el, target) {
   if (!el) return;
-  el.addEventListener('pointerdown', (e) => { e.preventDefault(); target.fire = true; });
-  el.addEventListener('pointerup', () => { target.fire = false; });
-  el.addEventListener('pointercancel', () => { target.fire = false; });
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); activePointers.add(e.pointerId); target.fire = true; });
+  el.addEventListener('pointerup', (e) => { activePointers.delete(e.pointerId); target.fire = false; });
+  el.addEventListener('pointercancel', (e) => { activePointers.delete(e.pointerId); target.fire = false; });
 }
 wireFireBtn(els.fire1, input.p1);
 wireFireBtn(els.fire2, input.p2);
@@ -216,9 +222,17 @@ function showScreen(name) {
   if (name !== 'playing') els.pauseTip.classList.add('hidden');
   updateTouchControls();
 }
+function releaseInputState() {
+  activePointers.clear();
+  input.p1.fire = false;
+  input.p2.fire = false;
+  pointer.down = false;
+  ghostGuardUntil = performance.now() + 300;
+}
 function updateTouchControls() {
   if (!els.touchControls) return;
   const show = isTouch && screen === 'playing';
+  if (!show) releaseInputState();
   els.touchControls.classList.toggle('hidden', !show);
   els.fire2.classList.toggle('hidden', !(show && mode === 'dual'));
   layoutTouchControls();
@@ -437,6 +451,7 @@ function drawPreviewBird(t) {
 }// ==================== 开局 ====================
 function startGame(m) {
   mode = m;
+  releaseInputState();
   guns = [];
   if (mode === 'dual') {
     guns.push({ x: W * 0.25, y: GUN_Y, angle: -Math.PI / 2, cd: 0, flash: 0, score: 0 });

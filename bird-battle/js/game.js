@@ -118,6 +118,12 @@ const input = {
   p2: { atk: false, skill: false, wm: false }
 };
 const isTouch = typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0;
+// —— iOS 触摸防护 ——
+const activePointers = new Set();
+let ghostGuardUntil = 0;
+document.addEventListener('click', (e) => {
+  if (performance.now() < ghostGuardUntil) { e.stopPropagation(); e.preventDefault(); }
+}, true);
 
 const joys = {
   left: { active: false, id: null, dx: 0, dy: 0 },
@@ -140,12 +146,14 @@ function wireJoy(el, joy) {
   function release(e) {
     if (joy.id === e.pointerId) {
       joy.active = false; joy.id = null; joy.dx = 0; joy.dy = 0;
+      activePointers.delete(e.pointerId);
       if (knob) knob.style.transform = '';
     }
   }
   el.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     joy.active = true; joy.id = e.pointerId;
+    activePointers.add(e.pointerId);
     if (el.setPointerCapture) el.setPointerCapture(e.pointerId);
     update(e);
   });
@@ -158,9 +166,9 @@ wireJoy(els.joyRight, joys.right);
 
 function wireBtn(el, target, prop) {
   if (!el) return;
-  el.addEventListener('pointerdown', (e) => { e.preventDefault(); target[prop] = true; });
-  el.addEventListener('pointerup', () => { target[prop] = false; });
-  el.addEventListener('pointercancel', () => { target[prop] = false; });
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); activePointers.add(e.pointerId); target[prop] = true; });
+  el.addEventListener('pointerup', (e) => { activePointers.delete(e.pointerId); target[prop] = false; });
+  el.addEventListener('pointercancel', (e) => { activePointers.delete(e.pointerId); target[prop] = false; });
 }
 wireBtn(els.btnAtk1, input.p1, 'atk');
 wireBtn(els.btnSkill1, input.p1, 'skill');
@@ -241,9 +249,27 @@ function showScreen(name) {
   if (name !== 'playing') els.pauseTip.classList.add('hidden');
   updateTouchControls();
 }
+function releaseInputState() {
+  for (const el of [els.joyLeft, els.joyRight]) {
+    if (!el) continue;
+    for (const id of activePointers) {
+      if (el.hasPointerCapture && el.hasPointerCapture(id)) {
+        try { el.releasePointerCapture(id); } catch (err) { /* ignore */ }
+      }
+    }
+  }
+  activePointers.clear();
+  joys.left.active = false; joys.left.id = null; joys.left.dx = 0; joys.left.dy = 0;
+  joys.right.active = false; joys.right.id = null; joys.right.dx = 0; joys.right.dy = 0;
+  input.p1.atk = input.p1.skill = input.p1.wm = false;
+  input.p2.atk = input.p2.skill = input.p2.wm = false;
+  canvasPointer = null;
+  ghostGuardUntil = performance.now() + 300;
+}
 function updateTouchControls() {
   if (!els.touchControls) return;
   const show = isTouch && screen === 'playing';
+  if (!show) releaseInputState();
   els.touchControls.classList.toggle('hidden', !show);
   const dual = mode === 'dual' && show;
   els.joyRight.classList.toggle('hidden', !dual);
@@ -703,6 +729,7 @@ function updatePopups(dt) {
 // ==================== 开始 / 结束 ====================
 function startGame(m, skins) {
   mode = m;
+  releaseInputState();
   players = [createPlayer(0, skins[0])];
   if (mode === 'dual') players.push(createPlayer(1, skins[1]));
   enemies = []; projectiles = []; particles = []; popups = [];
