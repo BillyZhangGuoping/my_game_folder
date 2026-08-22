@@ -23,7 +23,7 @@ canvas {
 
 /* ============ 通用面板 ============ */
 .screen {
-  position:absolute; inset:0;
+  position:fixed; inset:0;
   display:flex; align-items:center; justify-content:center;
   background:rgba(6,10,30,.55);
   backdrop-filter:blur(4px);

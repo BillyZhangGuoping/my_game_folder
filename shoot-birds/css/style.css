@@ -13,7 +13,7 @@ canvas { display:block; background:#0d1633; box-shadow:0 0 40px rgba(0,0,0,.6); 
 
 /* ============ 屏幕 ============ */
 .screen {
-  position:absolute; inset:0;
+  position:fixed; inset:0;
   display:flex; align-items:center; justify-content:center;
   background:rgba(6,10,30,.55);
   backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
