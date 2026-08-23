@@ -10,11 +10,13 @@
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const W = 960, H = 640;
-const DPR = Math.min(2, window.devicePixelRatio || 1);
-canvas.width = W * DPR; canvas.height = H * DPR;
-ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+const DPR = Math.max(2, Math.min(3, window.devicePixelRatio || 1));
 function resizeCanvas() {
   const s = Math.min(window.innerWidth / W, window.innerHeight / H);
+  const scale = s * DPR; // 内部分辨率 = 显示尺寸 x DPR，始终高清
+  canvas.width = Math.round(W * scale);
+  canvas.height = Math.round(H * scale);
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
   canvas.style.width = (W * s) + 'px';
   canvas.style.height = (H * s) + 'px';
 }

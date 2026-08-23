@@ -170,7 +170,7 @@ h2 { font-size:24px; letter-spacing:2px; margin-bottom:10px; }
 }
 .pb-cat { font-size:13px; font-weight:800; color:#7ce8ff; background:rgba(60,120,220,.25); border-radius:8px; padding:3px 10px; white-space:nowrap; }
 .pb-sel { font-size:14px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-#drawer-backdrop { position:absolute; inset:0; z-index:8; background:rgba(0,0,0,0.45); }
+#drawer-backdrop { position:absolute; inset:0; z-index:8; background:rgba(0,0,0,0.25); }
 #palette-drawer {
   position:absolute; left:0; right:0; bottom:0; z-index:9;
   background:linear-gradient(180deg, rgba(28,40,88,.98), rgba(14,20,50,.98));
