@@ -60,7 +60,7 @@ const BUILDING_CATEGORIES = [
 
 // 所有建筑扁平面（供查找）
 const ALL_BUILDINGS = [];
-for (const cat of BUILDING_CATEGORIES) for (const b of cat.buildings) ALL_BUILDINGS.push(b);
+for (const cat of BUILDING_CATEGORIES) for (const b of cat.buildings) ALL_BUILDINGS.push(Object.assign({}, b, { cat: cat.id }));
 // 年份名称：一年 ~ 十六年
 const YEAR_NAMES = ['一年', '二年', '三年', '四年', '五年', '六年', '七年', '八年',
                     '九年', '十年', '十一年', '十二年', '十三年', '十四年', '十五年', '十六年'];

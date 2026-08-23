@@ -10,7 +10,9 @@
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const W = 960, H = 640;
-canvas.width = W; canvas.height = H;
+const DPR = Math.min(2, window.devicePixelRatio || 1);
+canvas.width = W * DPR; canvas.height = H * DPR;
+ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 function resizeCanvas() {
   const s = Math.min(window.innerWidth / W, window.innerHeight / H);
   canvas.style.width = (W * s) + 'px';
@@ -52,7 +54,9 @@ const $ = id => document.getElementById(id);
 const els = {
   menu: $('menu'), menuStars: $('menu-stars'), menuYear: $('menu-year'), adoptTip: $('adopt-tip'),
   sceneSelect: $('scene-select'), catTabs: $('cat-tabs'), sceneGrid: $('scene-grid'),
-  build: $('build'), buildYear: $('build-year'), buildTimer: $('build-timer'), buildTip: $('build-tip'), palette: $('palette'),
+  build: $('build'), buildYear: $('build-year'), buildTimer: $('build-timer'), buildTip: $('build-tip'),
+  paletteBar: $('palette-bar'), pbCat: $('pb-cat'), pbSel: $('pb-sel'),
+  paletteDrawer: $('palette-drawer'), drawerBackdrop: $('drawer-backdrop'), drawerRows: $('drawer-rows'), btnDrawerClose: $('btn-drawer-close'),
   confirm: $('confirm'),
   complete: $('complete'), completeCanvas: $('complete-canvas'), completeMsg: $('complete-msg'),
   adopt: $('adopt'), adoptBody: $('adopt-body'), dailyTip: $('daily-tip'),
@@ -185,7 +189,7 @@ function toCanvas(cx, cy) {
 window.addEventListener('pointermove', (e) => {
   if (!dragState) return;
   const moved = Math.hypot(e.clientX - dragState.sx, e.clientY - dragState.sy);
-  if (moved > 8) dragState.active = true;
+  if (moved > 8 && !dragState.active) { dragState.active = true; closeDrawer(); }
   if (dragState.active) {
     const p = toCanvas(e.clientX, e.clientY);
     dragState.x = p.x; dragState.y = p.y;
@@ -194,10 +198,19 @@ window.addEventListener('pointermove', (e) => {
 });
 window.addEventListener('pointerup', (e) => {
   if (!dragState) return;
-  if (dragState.active && dragState.cell) {
-    grid[dragState.cell.r][dragState.cell.c] = dragState.b;
-    sound('place');
-    suppressNextPaletteClick = true;
+  if (dragState.active) {
+    if (dragState.cell) {
+      grid[dragState.cell.r][dragState.cell.c] = dragState.b;
+      sound('place');
+    }
+    closeDrawer();
+  } else {
+    // 点击选择建筑
+    selectedBuilding = dragState.b;
+    curBCat = getBuilding(dragState.b).cat;
+    sound('select');
+    closeDrawer();
+    updatePaletteBar();
   }
   dragState = null;
 });
@@ -283,51 +296,63 @@ function startBuild(groundId) {
   buildRunning = true;
   lastTickSec = -1;
   renderPalette();
+  closeDrawer();
   updateBuildHUD();
-  els.buildTip.textContent = '先点类别（民居/学校/商店/公园），按住建筑拖到地面放置，或点选后点地面';
+  els.buildTip.textContent = '点下方「选择建筑」，按住可拖到地面放置，或点选后点地面';
   showScreen('build');
 }
 function renderPalette() {
-  els.palette.innerHTML = '';
-  const label = document.createElement('div');
-  label.className = 'palette-label';
-  label.textContent = '居家';
-  els.palette.appendChild(label);
+  updatePaletteBar();
+  els.drawerRows.innerHTML = '';
   for (const cat of BUILDING_CATEGORIES) {
-    const tab = document.createElement('div');
-    tab.className = 'palette-cat' + (cat.id === curBCat ? ' active' : '');
-    tab.textContent = cat.name;
-    tab.addEventListener('click', () => {
-      curBCat = cat.id;
-      selectedBuilding = null;
-      sound('ui');
-      renderPalette();
-    });
-    els.palette.appendChild(tab);
+    const row = document.createElement('div');
+    row.className = 'drawer-row';
+    const catLabel = document.createElement('div');
+    catLabel.className = 'dr-cat';
+    catLabel.textContent = cat.name;
+    row.appendChild(catLabel);
+    const items = document.createElement('div');
+    items.className = 'dr-items';
+    for (const b of cat.buildings) {
+      const it = document.createElement('div');
+      it.className = 'dr-item';
+      const cv = document.createElement('canvas');
+      cv.width = 288; cv.height = 208;
+      drawPlacedBuilding(cv.getContext('2d'), b, 144, 168, 0);
+      const nm = document.createElement('span');
+      nm.className = 'dr-name'; nm.textContent = b.name;
+      it.appendChild(cv); it.appendChild(nm);
+      it.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        dragState = { b: b.id, sx: e.clientX, sy: e.clientY, x: 0, y: 0, cell: null, active: false };
+        if (it.setPointerCapture) { try { it.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } }
+      });
+      items.appendChild(it);
+    }
+    row.appendChild(items);
+    els.drawerRows.appendChild(row);
   }
-  const cat = getBCat(curBCat);
-  for (const b of cat.buildings) {
-    const item = document.createElement('div');
-    item.className = 'palette-item' + (selectedBuilding === b.id ? ' selected' : '');
-    const cv = document.createElement('canvas');
-    cv.width = 288; cv.height = 208;
-    drawCubeBuilding(cv.getContext('2d'), b, 144, 168, 0);
-    const nm = document.createElement('div');
-    nm.className = 'p-name'; nm.textContent = b.name;
-    item.appendChild(cv); item.appendChild(nm);
-    item.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      dragState = { b: b.id, sx: e.clientX, sy: e.clientY, x: 0, y: 0, cell: null, active: false };
-      if (item.setPointerCapture) { try { item.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } }
-    });
-    item.addEventListener('click', () => {
-      if (suppressNextPaletteClick) { suppressNextPaletteClick = false; return; }
-      selectedBuilding = selectedBuilding === b.id ? null : b.id;
-      sound(selectedBuilding ? 'select' : 'ui');
-      renderPalette();
-    });
-    els.palette.appendChild(item);
+}
+function updatePaletteBar() {
+  if (!els.pbSel) return;
+  if (selectedBuilding) {
+    const b = getBuilding(selectedBuilding);
+    const catName = b.cat === 'house' ? '🏠 民居' : (b.cat === 'school' ? '🏫 学校' : (b.cat === 'shop' ? '🛍️ 商店' : '🌳 公园'));
+    els.pbCat.textContent = catName;
+    els.pbSel.textContent = '已选：' + b.name + ' · 点地面/拖到地面';
+  } else {
+    els.pbCat.textContent = '🏗 建筑';
+    els.pbSel.textContent = '▾ 点击选择建筑';
   }
+}
+function toggleDrawer() {
+  const open = els.paletteDrawer.classList.contains('hidden');
+  els.paletteDrawer.classList.toggle('hidden', !open);
+  els.drawerBackdrop.classList.toggle('hidden', !open);
+}
+function closeDrawer() {
+  if (els.paletteDrawer) { els.paletteDrawer.classList.add('hidden'); }
+  if (els.drawerBackdrop) { els.drawerBackdrop.classList.add('hidden'); }
 }
 function updateBuildHUD() {
   const yIdx = Math.min(save.year, 15);
@@ -553,6 +578,143 @@ function drawTree(c, x, y, s) {
 }
 
 // ==================== 建筑模型 ====================
+function isCubeBuilding(b) {
+  if (b.cat === 'house') return true;
+  return b.shape === 'house' || b.shape === 'tall' || b.shape === 'cabin';
+}
+function drawPlacedBuilding(c, b, cx, cy, t) {
+  if (isCubeBuilding(b)) drawCubeBuilding(c, b, cx, cy, t);
+  else drawShapeBuilding(c, b, cx, cy, t);
+}
+function drawShapeBuilding(c, b, cx, cy, t) {
+  c.save();
+  c.translate(cx, cy - 8);
+  c.scale(0.9, 0.9);
+  switch (b.shape) {
+    case 'tree': {
+      c.fillStyle = '#6a4a2a'; c.fillRect(-6, -10, 12, 24);
+      c.fillStyle = b.c;
+      c.beginPath(); c.arc(-12, -22, 16, 0, Math.PI * 2); c.arc(12, -22, 16, 0, Math.PI * 2); c.arc(0, -34, 17, 0, Math.PI * 2); c.fill();
+      break;
+    }
+    case 'pond': {
+      c.fillStyle = b.c;
+      c.beginPath(); c.ellipse(0, 0, 40, 18, 0, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,0.6)'; c.lineWidth = 2;
+      c.beginPath(); c.ellipse(-7, -3, 20, 8, 0.2, 0, Math.PI * 2); c.stroke();
+      break;
+    }
+    case 'flower': {
+      for (let i = 0; i < 5; i++) {
+        const a = i * Math.PI * 2 / 5;
+        c.fillStyle = i % 2 ? b.c : b.c2;
+        c.beginPath(); c.arc(Math.cos(a) * 14, Math.sin(a) * 8 - 6, 8, 0, Math.PI * 2); c.fill();
+      }
+      c.fillStyle = '#ffd24a'; c.beginPath(); c.arc(0, -6, 6, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#4a9e3a'; c.fillRect(-3, 4, 6, 14);
+      break;
+    }
+    case 'pavilion': {
+      c.fillStyle = '#a56a3a'; c.fillRect(-28, 2, 56, 5);
+      c.fillStyle = '#8a5a2a'; c.fillRect(-25, -22, 4, 24); c.fillRect(21, -22, 4, 24);
+      c.fillStyle = b.c; c.beginPath(); c.moveTo(-38, -22); c.lineTo(0, -44); c.lineTo(38, -22); c.closePath(); c.fill();
+      break;
+    }
+    case 'swing': {
+      c.strokeStyle = b.c; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(-22, -26); c.lineTo(-22, 6); c.moveTo(22, -26); c.lineTo(22, 6); c.stroke();
+      c.beginPath(); c.moveTo(-30, -26); c.lineTo(30, -26); c.stroke();
+      c.fillStyle = b.c2; c.fillRect(-20, 1, 12, 3); c.fillRect(8, 1, 12, 3);
+      c.strokeStyle = b.c; c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(-20, 4); c.lineTo(-15, -26); c.moveTo(-8, 4); c.lineTo(-13, -26); c.stroke();
+      c.beginPath(); c.moveTo(20, 4); c.lineTo(15, -26); c.moveTo(8, 4); c.lineTo(13, -26); c.stroke();
+      break;
+    }
+    case 'cafe': {
+      c.fillStyle = b.c2; c.fillRect(-34, -14, 68, 24);
+      c.fillStyle = b.c; c.fillRect(-34, -30, 68, 16);
+      c.fillStyle = '#fff'; c.fillRect(-22, -4, 44, 10);
+      c.fillStyle = '#7a4a22'; c.fillRect(-6, 4, 12, 10);
+      break;
+    }
+    case 'shop': {
+      c.fillStyle = b.c2; c.fillRect(-30, -22, 60, 34);
+      c.fillStyle = b.c; c.fillRect(-30, -30, 60, 10);
+      c.fillStyle = '#7a4a22'; c.fillRect(-6, -2, 12, 16);
+      c.fillStyle = '#ffd24a'; c.font = '16px sans-serif'; c.textAlign = 'center'; c.fillText('🎁', 0, -8);
+      break;
+    }
+    case 'school': {
+      c.fillStyle = b.c2; c.fillRect(-38, -26, 76, 38);
+      c.fillStyle = b.c; c.fillRect(-38, -36, 76, 12);
+      c.fillStyle = '#eaf4ff';
+      for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) c.fillRect(-28 + j * 20, -18 + i * 12, 14, 8);
+      c.fillStyle = '#ff5a5a'; c.fillRect(26, -48, 3, 12);
+      c.fillStyle = '#ffd24a'; c.beginPath(); c.moveTo(29, -48); c.lineTo(40, -44); c.lineTo(29, -40); c.closePath(); c.fill();
+      break;
+    }
+    case 'library': {
+      c.fillStyle = b.c; c.fillRect(-34, -24, 68, 36);
+      c.fillStyle = b.c2; c.fillRect(-34, -34, 68, 12);
+      c.fillStyle = '#fff';
+      for (let i = 0; i < 3; i++) c.fillRect(-24 + i * 16, -14, 10, 13);
+      c.fillStyle = '#8a4a9a';
+      for (let i = 0; i < 3; i++) c.fillRect(-22 + i * 16, -11, 6, 7);
+      break;
+    }
+    case 'track': {
+      c.strokeStyle = b.c2; c.lineWidth = 8;
+      c.beginPath(); c.ellipse(0, 2, 38, 15, 0, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = '#fff'; c.lineWidth = 2;
+      c.beginPath(); c.ellipse(0, 2, 25, 8, 0, 0, Math.PI * 2); c.stroke();
+      break;
+    }
+    case 'art': {
+      c.fillStyle = b.c2; c.fillRect(-32, -24, 64, 34);
+      c.fillStyle = b.c; c.fillRect(-32, -34, 64, 12);
+      c.fillStyle = '#ffd24a'; c.fillRect(-22, -16, 16, 12);
+      c.fillStyle = '#7ce8ff'; c.fillRect(6, -16, 16, 12);
+      c.fillStyle = '#ff7ac8'; c.beginPath(); c.arc(-14, -10, 3.5, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(14, -10, 3.5, 0, Math.PI * 2); c.fill();
+      break;
+    }
+  }
+  c.restore();
+  c.fillStyle = 'rgba(10,16,40,0.75)';
+  c.beginPath(); c.roundRect ? c.roundRect(cx - 30, cy + 6, 60, 13, 6) : c.rect(cx - 30, cy + 6, 60, 13); c.fill();
+  c.fillStyle = '#fff';
+  c.font = 'bold 10px "Microsoft YaHei", sans-serif';
+  c.textAlign = 'center';
+  c.fillText(b.name, cx, cy + 16);
+  drawShapeAnim(c, b, cx, cy, t);
+}
+function drawShapeAnim(c, b, cx, cy, t) {
+  if (!b.anim) return;
+  if (b.anim === 'flow') {
+    const k = (t % 1.3) / 1.3;
+    c.strokeStyle = 'rgba(255,255,255,' + (0.6 * (1 - k)) + ')';
+    c.lineWidth = 1.5;
+    c.beginPath(); c.ellipse(cx, cy - 10, 16 + k * 22, 7 + k * 9, 0, 0, Math.PI * 2); c.stroke();
+  } else if (b.anim === 'people') {
+    const cyc = t % 3.2;
+    if (cyc < 1.6) {
+      const k = cyc / 1.6;
+      drawKid(c, cx + 34 - k * 20, cy - 10, t, 0.5, '#ff8a3d');
+    }
+  } else if (b.anim === 'spark' || b.anim === 'light') {
+    if (Math.sin(t * 5 + cx) > 0.55) {
+      c.fillStyle = 'rgba(255,230,150,0.95)';
+      c.font = '10px sans-serif';
+      c.textAlign = 'center';
+      c.fillText('✦', cx, cy - 40);
+    }
+  } else if (b.anim === 'sway') {
+    if (Math.sin(t * 4 + cy) > 0.6) {
+      c.fillStyle = 'rgba(255,255,255,0.8)';
+      c.beginPath(); c.arc(cx + 16, cy - 30, 2, 0, Math.PI * 2); c.fill();
+    }
+  }
+}
 function drawCubeBuilding(c, b, cx, cy, t) {
   const h = 44, w = 30, d = 13;
   c.fillStyle = 'rgba(0,0,0,0.18)';
@@ -717,13 +879,14 @@ function drawSceneWithBuildings(c, t) {
       if (grid[r][ci]) {
         const b = getBuilding(grid[r][ci]);
         const p = isoCenter(r, ci);
-        drawCubeBuilding(c, b, p.x, p.y, t || 0);
+        drawPlacedBuilding(c, b, p.x, p.y, t || 0);
       }
     }
   }
 }
 function drawCompleteScene(c) {
-  c.clearRect(0, 0, 960, 640);
+  c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  c.clearRect(0, 0, W, H);
   drawSceneWithBuildings(c, completeT);
   const t = completeT;
   const bp = isoCenter(1, 2);
@@ -785,7 +948,7 @@ function draw(t) {
         ctx.fill();
       }
       ctx.globalAlpha = 0.65;
-      drawCubeBuilding(ctx, getBuilding(dragState.b), dragState.x, dragState.y - 24, 0);
+      drawPlacedBuilding(ctx, getBuilding(dragState.b), dragState.x, dragState.y - 24, 0);
       ctx.globalAlpha = 1;
     }
   } else if (screen === 'complete') {
@@ -806,6 +969,9 @@ function wire(el, fn) { if (el) el.addEventListener('click', () => { ensureAudio
 wire(els.btnBuild, () => { sound('ui'); renderGroundSelect(); showScreen('scene-select'); });
 wire(els.btnAdopt, () => { sound('ui'); openAdopt(); });
 wire(els.btnGallery, () => { sound('ui'); renderCollection('bird'); showScreen('collection'); });
+wire(els.paletteBar, () => { sound('ui'); toggleDrawer(); });
+wire(els.btnDrawerClose, () => { sound('ui'); closeDrawer(); });
+wire(els.drawerBackdrop, () => { sound('ui'); closeDrawer(); });
 wire(els.btnColBack, () => { sound('ui'); showScreen('menu'); updateStarDisplay(); });
 wire(els.btnCollection, () => { location.href = '../'; });
 wire(els.btnSceneBack, () => { sound('ui'); showScreen('menu'); updateStarDisplay(); });
@@ -818,6 +984,8 @@ wire(els.btnPlay, () => doPlay());
 wire(els.btnAdoptBack, () => { sound('ui'); showScreen('menu'); updateStarDisplay(); });
 
 // ==================== 启动 ====================
+els.completeCanvas.width = W * DPR;
+els.completeCanvas.height = H * DPR;
 updateStarDisplay();
 showScreen('menu');
 let last = performance.now();

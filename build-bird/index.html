@@ -62,7 +62,18 @@
       </div>
       <div class="build-foot">
         <button class="btn btn-mini" id="btn-done">完成</button>
-        <div class="palette" id="palette"></div>
+        <div class="palette-bar" id="palette-bar">
+          <span class="pb-cat" id="pb-cat">🏗 建筑</span>
+          <span class="pb-sel" id="pb-sel">▾ 点击选择建筑</span>
+        </div>
+      </div>
+      <div id="drawer-backdrop" class="hidden"></div>
+      <div id="palette-drawer" class="hidden">
+        <div class="drawer-head">
+          <span>🏗 选择建筑（按住可拖到地面）</span>
+          <button class="btn btn-mini" id="btn-drawer-close">✕</button>
+        </div>
+        <div id="drawer-rows"></div>
       </div>
     </div>
 
