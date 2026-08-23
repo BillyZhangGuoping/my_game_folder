@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>小鸟的建造想象力 🏠🐦</title>
+
+<!-- PWA / 添加到主屏幕 -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a1130">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="小鸟建造">
+
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="game"></canvas>
+
+    <!-- 主菜单 -->
+    <div id="menu" class="screen">
+      <div class="panel">
+        <div class="title-emoji">🏠 🐦</div>
+        <h1>小鸟的建造想象力</h1>
+        <p class="subtitle">为小鸟建造家园，邀请小鸟和小人入住吧！</p>
+        <div class="star-balance"><span class="star-icon">⭐</span><span id="menu-stars">0</span>
+          <span class="year-tag" id="menu-year">尚未开始</span>
+        </div>
+        <div class="menu-buttons">
+          <button class="btn btn-primary" id="btn-build">🔨 开始建造</button>
+          <button class="btn" id="btn-adopt">🐣 领养小鸟</button>
+          <button class="btn btn-collection" id="btn-collection">🎮 返回游戏合集</button>
+        </div>
+        <p class="mini-tip" id="adopt-tip">⭐ 星星满 10 颗可解锁「领养小鸟」！</p>
+      </div>
+    </div>
+
+    <!-- 选择场景 -->
+    <div id="scene-select" class="screen hidden">
+      <div class="panel">
+        <h2>选择场景</h2>
+        <div id="cat-tabs" class="cat-tabs"></div>
+        <div id="scene-grid" class="scene-grid"></div>
+        <button class="btn btn-mini" id="btn-scene-back">← 返回</button>
+      </div>
+    </div>
+
+    <!-- 建造 -->
+    <div id="build" class="screen hidden">
+      <div class="build-hud">
+        <span class="pill" id="build-year">做 一年</span>
+        <span class="pill" id="build-timer">⏱ 3:00</span>
+        <span class="pill pill-warn" id="build-tip">点击建筑，再点画面放置</span>
+      </div>
+      <div class="build-foot">
+        <button class="btn btn-mini" id="btn-done">完成</button>
+        <div class="palette" id="palette"></div>
+      </div>
+    </div>
+
+    <!-- 确认窗口 -->
+    <div id="confirm" class="screen hidden">
+      <div class="panel small">
+        <h2>建造完成？</h2>
+        <p class="subtitle">时间到啦，检查一下你的家园吧~</p>
+        <button class="btn" id="btn-edit">✏️ 还要修改一下</button>
+        <button class="btn btn-primary" id="btn-confirm">✅ 完成好了</button>
+      </div>
+    </div>
+
+    <!-- 完成动画 -->
+    <div id="complete" class="screen hidden">
+      <canvas id="complete-canvas" width="960" height="640"></canvas>
+      <div class="complete-msg" id="complete-msg"></div>
+      <div class="complete-foot">
+        <button class="btn btn-primary" id="btn-next">继续 ▶</button>
+      </div>
+    </div>
+
+    <!-- 领养小鸟 -->
+    <div id="adopt" class="screen hidden">
+      <div class="panel adopt-panel">
+        <h2>🐣 领养小鸟</h2>
+        <div id="adopt-body"></div>
+        <div class="adopt-btns">
+          <button class="btn" id="btn-feed">🍗 喂食一次</button>
+          <button class="btn" id="btn-play">🎾 和小鸟玩一次</button>
+        </div>
+        <div id="daily-tip" class="mini-tip"></div>
+        <button class="btn btn-mini" id="btn-adopt-back">← 返回</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="js/data.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

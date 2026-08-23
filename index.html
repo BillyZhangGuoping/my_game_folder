@@ -114,6 +114,14 @@ footer { margin-top:22px; color:#7f93c8; font-size:13px; line-height:1.8; }
         <span class="tag">单人 / 双人分屏</span>
       </div>
     </a>
+    <a class="card" href="build-bird/">
+      <div class="thumb"><canvas id="pv5" width="320" height="200"></canvas></div>
+      <div class="meta">
+        <h2>🏠🐦 小鸟的建造想象力</h2>
+        <p>为小鸟建造家园，邀请小鸟和小人入住；年份解锁，星星领养小鸟！</p>
+        <span class="tag">场景建造 · 养成</span>
+      </div>
+    </a>
   </div>
   <footer>
     💡 想全屏像 App 一样玩？在 iPad 的 Safari 里「分享 → 添加到主屏幕」<br>
@@ -253,6 +261,16 @@ for (let i = 0; i < 90; i++) stars.push({ x: Math.random(), y: Math.random(), r:
   x.fillStyle = "#fdf6e3"; x.beginPath(); x.ellipse(2, 6, 13, 9, 0, 0, Math.PI * 2); x.fill();
   x.fillStyle = "#ffb347"; x.beginPath(); x.moveTo(16, 0); x.lineTo(28, 4); x.lineTo(16, 8); x.closePath(); x.fill();
   x.restore();
+})();
+
+// ===== 卡片预览：小鸟建造 =====
+(function pv5(){var c=document.getElementById("pv5");var x=c.getContext("2d");var W=320,H=200;
+var g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#7ec8ff");g.addColorStop(1,"#d6efff");x.fillStyle=g;x.fillRect(0,0,W,H);
+x.fillStyle="#8fcf6a";x.fillRect(0,130,W,70);x.fillStyle="#6faf4a";x.fillRect(0,175,W,25);
+x.fillStyle="#f0d8a8";x.fillRect(80,70,120,80);x.fillStyle="#e8b06a";x.beginPath();x.moveTo(60,70);x.lineTo(140,20);x.lineTo(220,70);x.closePath();x.fill();
+x.fillStyle="#8a5a2a";x.fillRect(130,110,30,40);x.fillStyle="#bde8ff";x.fillRect(95,85,26,22);x.fillRect(160,85,26,22);
+x.save();x.translate(230,100);x.fillStyle="#4aa8ff";x.beginPath();x.ellipse(0,0,16,13,0,0,Math.PI*2);x.fill();x.fillStyle="#ffb347";x.beginPath();x.moveTo(12,0);x.lineTo(22,3);x.lineTo(12,6);x.closePath();x.fill();x.restore();
+x.fillStyle="#ff5a8a";x.font="18px sans-serif";x.textAlign="center";x.fillText("❤",240,50);
 })();
 
 // ===== 卡片预览：五子棋 =====
