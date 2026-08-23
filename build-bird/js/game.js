@@ -232,8 +232,9 @@ function placeAtCell(cell) {
     grid[cell.r][cell.c] = selectedBuilding;
     sound('place');
     renderBuildSVG();
+    spawnBuildingFX(cell.r, cell.c);
     placedCount++;
-    if (placedCount === 1) openConfirm();
+    if (placedCount === 1) { buildRunning = false; lastTickSec = -1; setTimeout(openConfirm, 1400); }
   } else if (grid[cell.r][cell.c]) {
     grid[cell.r][cell.c] = null;
     sound('remove');
@@ -269,8 +270,9 @@ window.addEventListener('pointerup', (e) => {
       grid[dragState.cell.r][dragState.cell.c] = dragState.b;
       sound('place');
       renderBuildSVG();
+      spawnBuildingFX(dragState.cell.r, dragState.cell.c);
       placedCount++;
-      if (placedCount === 1) openConfirm();
+      if (placedCount === 1) { buildRunning = false; lastTickSec = -1; setTimeout(openConfirm, 1400); }
     }
     closeDrawer();
   } else {
@@ -312,6 +314,7 @@ const zoomP = new Map();
 let pinchStartDist = 0;
 const MIN_VW_W = 260;
 let suppressNextPaletteClick = false;
+let spawnFX = [];        // 放置特效：小鸟/小人立刻飞出
 
 // ==================== 屏幕 ====================
 function showScreen(name) {
@@ -375,6 +378,7 @@ function startBuild(groundId) {
   lastTickSec = -1;
   placedCount = 0;
   completionRewarded = false;
+  spawnFX = [];
   resetView();
   renderPalette();
   closeDrawer();
@@ -453,6 +457,7 @@ function openConfirm() {
 // ==================== 完成 ====================
 function startComplete() {
   completeT = 0;
+  spawnFX = [];
   const isReward = !completionRewarded;
   let newYear = save.year;
   if (isReward) {
@@ -734,6 +739,7 @@ function renderBuildSVG() {
     }
   }
   h += '<g id="ghost-g"></g>';
+  h += '<g id="fx-g"></g>';
   svg.innerHTML = h;
 }
 function updateGhostSVG() {
@@ -745,6 +751,87 @@ function updateGhostSVG() {
   const b = getBuilding(dragState.b);
   g.setAttribute('transform', 'translate(' + dragState.x + ',' + (dragState.y - 24) + ')');
   g.innerHTML = '<g opacity="0.65">' + buildingSVG(b) + '</g>';
+}
+
+// ==================== 放置特效：小鸟 + 小人立刻飞出 ====================
+function spawnBuildingFX(r, c) {
+  const p = isoCenter(r, c);
+  const bird = randomUnlockedBird();
+  const person = randomUnlockedPeople(1)[0] || PERSON_COLLECTION[0];
+  const t0 = performance.now() / 1000;
+  spawnFX.push({
+    type: 'bird', bird,
+    sx: p.x, sy: p.y - 46,
+    dir: Math.random() < 0.5 ? -1 : 1,
+    t0: t0 + Math.random() * 0.1, dur: 2.3, flap: Math.random() * 10
+  });
+  spawnFX.push({
+    type: 'person', color: person.color,
+    sx: p.x, sy: p.y + 3,
+    dir: Math.random() < 0.5 ? -1 : 1,
+    t0: t0 + 0.12, dur: 2.6, walk: Math.random() * 10
+  });
+  spawnFX.push({
+    type: 'spark', sx: p.x, sy: p.y - 62,
+    t0: t0, dur: 0.7
+  });
+  sound('chirp');
+}
+function birdSVG(b, scale, flap) {
+  const wRot = Math.sin(flap) * 0.7 * 57.3;
+  return '<g transform="scale(' + scale + ')">' +
+    '<ellipse cx="0" cy="0" rx="20" ry="16" fill="' + b.body + '"/>' +
+    '<ellipse cx="-10" cy="2" rx="12" ry="8" transform="rotate(17 -10 2)" fill="' + b.wing + '"/>' +
+    '<ellipse cx="2" cy="6" rx="12" ry="8" fill="' + b.belly + '"/>' +
+    '<circle cx="8" cy="-5" r="5" fill="#fff"/>' +
+    '<circle cx="9.5" cy="-5" r="2.8" fill="#222"/>' +
+    '<path d="M15 0 L27 4 L15 8 Z" fill="' + (b.beak || '#ffb347') + '"/>' +
+    '<g transform="translate(-5,-3) rotate(' + wRot.toFixed(1) + ')"><ellipse cx="-7" cy="2" rx="11" ry="7" fill="' + b.wing + '"/></g>' +
+    '</g>';
+}
+function personSVG(color, scale, walk) {
+  const sw = Math.sin(walk) * 0.4;
+  return '<g transform="scale(' + scale + ')">' +
+    '<path d="M-4 2 L' + (-4 - Math.sin(sw) * 6).toFixed(1) + ' 20" stroke="' + color + '" stroke-width="3" stroke-linecap="round" fill="none"/>' +
+    '<path d="M4 2 L' + (4 + Math.sin(sw) * 6).toFixed(1) + ' 20" stroke="' + color + '" stroke-width="3" stroke-linecap="round" fill="none"/>' +
+    '<ellipse cx="0" cy="-8" rx="8" ry="10" fill="' + color + '"/>' +
+    '<circle cx="0" cy="-22" r="8" fill="#ffd9b8"/>' +
+    '<circle cx="4" cy="-23" r="1.4" fill="#222"/>' +
+    '<path d="M-4 -27 A4 4 0 0 1 4 -27 Z" fill="' + color + '"/>' +
+    '</g>';
+}
+function updateSpawnFX(t) {
+  const svg = els.buildSvg;
+  if (!svg) return;
+  const fxG = svg.querySelector ? svg.querySelector('#fx-g') : null;
+  if (!fxG) return;
+  let h = '';
+  const keep = [];
+  for (const fx of spawnFX) {
+    const k = clamp((t - fx.t0) / fx.dur, 0, 1);
+    if (k >= 1) continue;
+    keep.push(fx);
+    if (fx.type === 'bird') {
+      const x = fx.sx + fx.dir * (30 + k * 120 + Math.sin(k * Math.PI) * 22);
+      const y = fx.sy - 16 - Math.sin(k * Math.PI * 0.85) * 58 - k * 6;
+      const op = k > 0.82 ? 1 - (k - 0.82) / 0.18 : 1;
+      h += '<g opacity="' + op.toFixed(2) + '" transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')">' +
+        '<g transform="rotate(' + (fx.dir * (8 + k * 26)).toFixed(1) + ')">' +
+        birdSVG(fx.bird, 0.85 + Math.sin(k * Math.PI) * 0.12, fx.flap + t * 16) + '</g></g>';
+    } else if (fx.type === 'person') {
+      const x = fx.sx + fx.dir * (10 + k * 78 + Math.sin(k * Math.PI) * 8);
+      const y = fx.sy - Math.abs(Math.sin(k * Math.PI)) * 10;
+      const op = k > 0.84 ? 1 - (k - 0.84) / 0.16 : 1;
+      h += '<g opacity="' + op.toFixed(2) + '" transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')">' +
+        personSVG(fx.color, 0.72 + Math.sin(k * Math.PI) * 0.05, fx.walk + t * 11) + '</g>';
+    } else if (fx.type === 'spark') {
+      const op = 1 - k;
+      h += '<g opacity="' + op.toFixed(2) + '" transform="translate(' + fx.sx + ',' + fx.sy + ') scale(' + (0.6 + k * 0.9).toFixed(2) + ')">' +
+        '<text text-anchor="middle" font-size="22" fill="#ffd24a">&#10022;</text></g>';
+    }
+  }
+  spawnFX = keep;
+  if (fxG.innerHTML !== h) fxG.innerHTML = h;
 }
 function drawSceneBg(ctx2, ground) {
   const g = ctx2.createLinearGradient(0, 0, 0, H);
@@ -1086,6 +1173,7 @@ function update(dt, t) {
   } else if (screen === 'complete') {
     completeT += dt;
   }
+  if ((screen === 'build' || screen === 'confirm') && spawnFX.length) updateSpawnFX(t);
   menuT += dt;
 }
 function drawSceneWithBuildings(c, t) {
@@ -1226,7 +1314,9 @@ if (typeof window !== 'undefined' && window.__BBLD_DEBUG__) {
     get year() { return save.year; },
     startComplete, doFeed, doPlay, addStars, openAdopt, startBuild, renderGroundSelect, draw, renderCollection,
     unlockedBirds, unlockedPeople, randomUnlockedBird, randomUnlockedPeople,
-    get selectedBuilding() { return selectedBuilding; }
+    get selectedBuilding() { return selectedBuilding; },
+    get spawnFX() { return spawnFX; },
+    updateSpawnFX
     ,get totalEarned() { return save.totalEarned; }
   };
 }
