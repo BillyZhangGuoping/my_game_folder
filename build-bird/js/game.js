@@ -67,9 +67,9 @@ const els = {
 // ==================== 工具 ====================
 const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
 const rand = (a, b) => a + Math.random() * (b - a);
-function getCategory(id) { return SCENE_CATEGORIES.find(c => c.id === id) || SCENE_CATEGORIES[0]; }
-function getScene(catId, sceneId) { const c = getCategory(catId); return c.scenes.find(s => s.id === sceneId) || c.scenes[0]; }
-function getBuilding(catId, bId) { const c = getCategory(catId); return c.buildings.find(b => b.id === bId) || c.buildings[0]; }
+function getGround(id) { return GROUNDS.find(g => g.id === id) || GROUNDS[0]; }
+function getBCat(id) { return BUILDING_CATEGORIES.find(c => c.id === id) || BUILDING_CATEGORIES[0]; }
+function getBuilding(bId) { return ALL_BUILDINGS.find(b => b.id === bId) || ALL_BUILDINGS[0]; }
 function getBird(id) { return BIRD_COLLECTION.find(b => b.id === id) || BIRD_COLLECTION[0]; }
 function getPerson(id) { return PERSON_COLLECTION.find(p => p.id === id) || PERSON_COLLECTION[0]; }
 function unlockedBirds() { return BIRD_COLLECTION.filter(b => save.totalEarned >= b.unlock); }
@@ -207,8 +207,8 @@ window.addEventListener('blur', () => { if (screen === 'build') openConfirm(); }
 
 // ==================== 游戏状态 ====================
 let screen = 'menu';
-let curCat = 'home';
-let curScene = 'tower';
+let curGround = 'grass';
+let curBCat = 'house';
 let grid = [];
 let selectedBuilding = null;
 let buildTime = 0;          // 剩余秒
@@ -251,35 +251,31 @@ function addStars(n) {
   persist();
   updateStarDisplay();
 }// ==================== 场景选择 ====================
-function renderSceneSelect() {
+function renderGroundSelect() {
   els.catTabs.innerHTML = '';
   els.sceneGrid.innerHTML = '';
-  for (const cat of SCENE_CATEGORIES) {
-    const tab = document.createElement('div');
-    tab.className = 'cat-tab' + (cat.id === curCat ? ' active' : '');
-    tab.textContent = cat.name;
-    tab.addEventListener('click', () => { curCat = cat.id; sound('ui'); renderSceneSelect(); });
-    els.catTabs.appendChild(tab);
-  }
-  const cat = getCategory(curCat);
-  for (const sc of cat.scenes) {
+  const tab = document.createElement('div');
+  tab.className = 'cat-tab active';
+  tab.textContent = '先选一块地面';
+  els.catTabs.appendChild(tab);
+  for (const g of GROUNDS) {
     const card = document.createElement('div');
     card.className = 'scene-card';
     const cv = document.createElement('canvas');
-    cv.width = 300; cv.height = 120;
-    drawScenePreview(cv.getContext('2d'), cat, sc);
+    cv.width = 600; cv.height = 240;
+    drawScenePreview(cv.getContext('2d'), g);
     const nm = document.createElement('div');
-    nm.className = 'scene-name'; nm.textContent = sc.name;
+    nm.className = 'scene-name'; nm.textContent = g.name;
     card.appendChild(cv); card.appendChild(nm);
-    card.addEventListener('click', () => { curScene = sc.id; sound('ui'); startBuild(cat.id, sc.id); });
+    card.addEventListener('click', () => { curGround = g.id; sound('ui'); startBuild(g.id); });
     els.sceneGrid.appendChild(card);
   }
 }
 
 // ==================== 建造 ====================
-function startBuild(catId, sceneId) {
-  curCat = catId;
-  curScene = sceneId;
+function startBuild(groundId) {
+  curGround = groundId;
+  curBCat = 'house';
   grid = [];
   for (let i = 0; i < ISO_ROWS; i++) grid.push(new Array(ISO_COLS).fill(null));
   selectedBuilding = null;
@@ -288,7 +284,7 @@ function startBuild(catId, sceneId) {
   lastTickSec = -1;
   renderPalette();
   updateBuildHUD();
-  els.buildTip.textContent = '按住「居家」里的建筑拖到地面放置，或点选后再点地面 · 再点一次可拆除';
+  els.buildTip.textContent = '先点类别（民居/学校/商店/公园），按住建筑拖到地面放置，或点选后点地面';
   showScreen('build');
 }
 function renderPalette() {
@@ -297,13 +293,25 @@ function renderPalette() {
   label.className = 'palette-label';
   label.textContent = '居家';
   els.palette.appendChild(label);
-  const cat = getCategory(curCat);
+  for (const cat of BUILDING_CATEGORIES) {
+    const tab = document.createElement('div');
+    tab.className = 'palette-cat' + (cat.id === curBCat ? ' active' : '');
+    tab.textContent = cat.name;
+    tab.addEventListener('click', () => {
+      curBCat = cat.id;
+      selectedBuilding = null;
+      sound('ui');
+      renderPalette();
+    });
+    els.palette.appendChild(tab);
+  }
+  const cat = getBCat(curBCat);
   for (const b of cat.buildings) {
     const item = document.createElement('div');
     item.className = 'palette-item' + (selectedBuilding === b.id ? ' selected' : '');
     const cv = document.createElement('canvas');
-    cv.width = 144; cv.height = 104;
-    drawCubeBuilding(cv.getContext('2d'), b, 72, 84, 0);
+    cv.width = 288; cv.height = 208;
+    drawCubeBuilding(cv.getContext('2d'), b, 144, 168, 0);
     const nm = document.createElement('div');
     nm.className = 'p-name'; nm.textContent = b.name;
     item.appendChild(cv); item.appendChild(nm);
@@ -479,77 +487,56 @@ function doPlay() {
   sound('win'); sound('chirp');
   renderAdopt();
 }// ==================== 场景背景 ====================
-function drawScenePreview(c, cat, sc) {
+function drawScenePreview(c, ground) {
   const w = 300, h = 120;
-  const bg = cat.sceneBg;
-  const g = c.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, bg.sky1); g.addColorStop(1, bg.sky2);
-  c.fillStyle = g; c.fillRect(0, 0, w, h);
-  c.fillStyle = bg.ground; c.fillRect(0, h * 0.7, w, h * 0.3);
-  // 简单装饰
-  c.fillStyle = 'rgba(255,255,255,0.7)';
+  const grad = c.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, '#8ec9ff'); grad.addColorStop(1, '#d8f0ff');
+  c.fillStyle = grad; c.fillRect(0, 0, w, h);
+  c.fillStyle = ground.base; c.fillRect(0, h * 0.6, w, h * 0.4);
+  for (let i = 0; i < 4; i++) {
+    c.fillStyle = i % 2 ? ground.cellA : ground.cellB;
+    c.beginPath();
+    const cx = w * 0.12 + i * 26, cy = h * 0.78;
+    c.moveTo(cx, cy - 14); c.lineTo(cx + 16, cy); c.lineTo(cx, cy + 14); c.lineTo(cx - 16, cy);
+    c.closePath(); c.fill();
+  }
+  c.fillStyle = '#fff';
   c.beginPath(); c.arc(w - 40, 26, 14, 0, Math.PI * 2); c.fill();
-  drawMiniBuilding(c, sc.id, w / 2, h * 0.72);
+  c.fillStyle = 'rgba(80,120,160,0.6)';
+  c.fillRect(w / 2 - 30, h * 0.5, 60, 26);
 }
-function drawMiniBuilding(c, sceneId, x, y) {
-  c.fillStyle = '#e0e8f0';
-  c.fillRect(x - 34, y - 46, 68, 46);
-  c.fillStyle = '#3a5f8a';
-  c.fillRect(x - 34, y - 50, 68, 8);
-  c.fillStyle = '#cfe0ff';
-  for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) c.fillRect(x - 26 + j * 18, y - 38 + i * 16, 10, 10);
-}
-function drawSceneBg(ctx2, cat, sc) {
-  const bg = cat.sceneBg;
+function drawSceneBg(ctx2, ground) {
   const g = ctx2.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, bg.sky1); g.addColorStop(0.75, bg.sky2);
+  g.addColorStop(0, '#8ec9ff');
+  g.addColorStop(0.75, '#d8f0ff');
   ctx2.fillStyle = g; ctx2.fillRect(0, 0, W, H);
-  // 太阳 + 云
   ctx2.fillStyle = 'rgba(255,244,190,0.95)';
   ctx2.beginPath(); ctx2.arc(W - 110, 90, 34, 0, Math.PI * 2); ctx2.fill();
-  ctx2.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx2.fillStyle = 'rgba(255,255,255,0.9)';
   for (let i = 0; i < 3; i++) {
     const cx = 130 + i * 300, cy = 70 + i * 30;
     ctx2.beginPath(); ctx2.ellipse(cx, cy, 55, 18, 0, 0, Math.PI * 2); ctx2.fill();
   }
-  // 等距地面（伪3D 45° 菱形地面）
-  drawIsoFloor(ctx2, sc);
+  drawIsoFloor(ctx2, ground);
 }
-function drawIsoFloor(c, sc) {
-  // 深绿基底，接地
-  c.fillStyle = '#5f9f42';
-  c.fillRect(0, ISO_OY - 30, W, H - (ISO_OY - 30));
-  // 场景装饰（画在菱形格下面一层）
-  if (sc.id === 'lake') {
-    c.fillStyle = 'rgba(90,170,230,0.85)';
-    isoDiamond(c, W * 0.3, ISO_OY + 7 * (ISO_CH / 2), 130, 52);
-    c.fill();
-    c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(W * 0.3 - 40, ISO_OY + 7 * 25); c.lineTo(W * 0.3 + 20, ISO_OY + 7 * 25); c.stroke();
-  } else if (sc.id === 'park') {
-    drawIsoTree(c, W * 0.15, ISO_OY + 8 * 25, 0.9);
-    drawIsoTree(c, W * 0.85, ISO_OY + 8 * 25, 0.8);
-  } else if (sc.id === 'mall' || sc.id === 'kg' || sc.id === 'primary' || sc.id === 'middle') {
-    c.fillStyle = 'rgba(255,255,255,0.5)';
-    c.beginPath(); c.arc(W * 0.16, 130, 24, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#ffd24a';
-    c.beginPath(); c.arc(W * 0.16, 130, 10, 0, Math.PI * 2); c.fill();
-  }
-  // 菱形格（棋盘明暗）
+function drawIsoFloor(c, ground) {
+  c.fillStyle = ground.base;
+  c.fillRect(0, ISO_OY - 34, W, H - (ISO_OY - 34));
+  drawIsoTree(c, W * 0.07, ISO_OY + 7 * (ISO_CH / 2), 0.7);
+  drawIsoTree(c, W * 0.93, ISO_OY + 6 * (ISO_CH / 2), 0.6);
   for (let r = 0; r < ISO_ROWS; r++) {
     for (let ci = 0; ci < ISO_COLS; ci++) {
       const p = isoCenter(r, ci);
-      c.fillStyle = (r + ci) % 2 ? '#8bd264' : '#93da70';
+      c.fillStyle = (r + ci) % 2 ? ground.cellA : ground.cellB;
       isoDiamond(c, p.x, p.y, ISO_CW / 2 - 1, ISO_CH / 2 - 1);
       c.fill();
-      c.strokeStyle = 'rgba(40,90,40,0.25)';
-      c.lineWidth = 1;
+      c.strokeStyle = ground.border;
+      c.lineWidth = 1.5;
       isoDiamond(c, p.x, p.y, ISO_CW / 2 - 1, ISO_CH / 2 - 1);
       c.stroke();
     }
   }
-}
-function drawIsoTree(c, x, y, s) {
+}function drawIsoTree(c, x, y, s) {
   c.save(); c.translate(x, y); c.scale(s, s);
   c.fillStyle = '#6a4a2a'; c.fillRect(-5, -14, 10, 28);
   c.fillStyle = '#4a9e3a';
@@ -572,6 +559,7 @@ function drawCubeBuilding(c, b, cx, cy, t) {
   c.beginPath(); c.ellipse(cx, cy + 4, w + 6, d + 4, 0, 0, Math.PI * 2); c.fill();
   isoBox(c, cx, cy, w, h, d, shade(b.c2, 1.12), shade(b.c, 0.92), shade(b.c, 0.7));
   drawCubeEmblem(c, b, cx, cy - h, t);
+  drawCubeAnim(c, b, cx, cy, cy - h, t);
   c.fillStyle = 'rgba(10,16,40,0.75)';
   c.beginPath(); c.roundRect ? c.roundRect(cx - 30, cy + d + 3, 60, 13, 6) : c.rect(cx - 30, cy + d + 3, 60, 13); c.fill();
   c.fillStyle = '#fff';
@@ -581,7 +569,7 @@ function drawCubeBuilding(c, b, cx, cy, t) {
 }
 const EMBLEM_MAP = {
   house: '🏠', tall: '🏢', cabin: '🪵', tree: '🌳', pond: '🌊', flower: '🌸',
-  pavilion: '⛱️', swing: '🎠', cafe: '☕', school: '🏫', library: '📚', track: '🏃', art: '🎨'
+  pavilion: '⛱️', swing: '🎠', cafe: '☕', school: '🏫', library: '📚', track: '🏃', art: '🎨', shop: '🎁'
 };
 function drawCubeEmblem(c, b, cx, topY, t) {
   c.save();
@@ -590,6 +578,44 @@ function drawCubeEmblem(c, b, cx, topY, t) {
   c.textBaseline = 'middle';
   c.fillText(EMBLEM_MAP[b.shape] || '⭐', cx, topY - 1);
   c.restore();
+}
+// 建筑放置后动画：亮灯 / 流水 / 小人出来 / 闪光 / 摆动
+function drawCubeAnim(c, b, cx, cy, topY, t) {
+  if (!b.anim) return;
+  if (b.anim === 'light') {
+    const on = 0.55 + 0.45 * Math.sin(t * 3 + cx * 0.13);
+    c.fillStyle = 'rgba(255,220,120,' + Math.max(0.25, on) + ')';
+    c.fillRect(cx - 19, topY + 10, 9, 9);
+    c.fillRect(cx + 8, topY + 10, 9, 9);
+    if (on > 0.85) {
+      c.fillStyle = 'rgba(255,220,120,0.22)';
+      c.beginPath(); c.arc(cx - 14, topY + 14, 12, 0, Math.PI * 2); c.fill();
+    }
+  } else if (b.anim === 'flow') {
+    const k = (t % 1.3) / 1.3;
+    c.strokeStyle = 'rgba(255,255,255,' + (0.6 * (1 - k)) + ')';
+    c.lineWidth = 1.5;
+    c.beginPath(); c.ellipse(cx, cy - 4, 12 + k * 20, 5 + k * 8, 0, 0, Math.PI * 2); c.stroke();
+  } else if (b.anim === 'people') {
+    const cyc = t % 3.2;
+    if (cyc < 1.6) {
+      const k = cyc / 1.6;
+      const px = cx + 28 - k * 18;
+      drawKid(c, px, cy - 12, t, 0.5, '#ff8a3d');
+    }
+  } else if (b.anim === 'spark') {
+    if (Math.sin(t * 5 + cx) > 0.55) {
+      c.fillStyle = 'rgba(255,230,150,0.95)';
+      c.font = '10px sans-serif';
+      c.textAlign = 'center';
+      c.fillText('✦', cx, topY - 7);
+    }
+  } else if (b.anim === 'sway') {
+    if (Math.sin(t * 4 + cy) > 0.6) {
+      c.fillStyle = 'rgba(255,255,255,0.8)';
+      c.beginPath(); c.arc(cx + 14, topY + 8, 2, 0, Math.PI * 2); c.fill();
+    }
+  }
 }
 // ==================== 小鸟 / 小人 ====================
 function drawBird(c, bird, x, y, t, scale, facing, flap) {
@@ -684,21 +710,21 @@ function update(dt, t) {
   }
   menuT += dt;
 }
-function drawSceneWithBuildings(c) {
-  drawSceneBg(c, getCategory(curCat), getScene(curCat, curScene));
+function drawSceneWithBuildings(c, t) {
+  drawSceneBg(c, getGround(curGround));
   for (let r = 0; r < ISO_ROWS; r++) {
     for (let ci = 0; ci < ISO_COLS; ci++) {
       if (grid[r][ci]) {
-        const b = getBuilding(curCat, grid[r][ci]);
+        const b = getBuilding(grid[r][ci]);
         const p = isoCenter(r, ci);
-        drawCubeBuilding(c, b, p.x, p.y, 0);
+        drawCubeBuilding(c, b, p.x, p.y, t || 0);
       }
     }
   }
 }
 function drawCompleteScene(c) {
   c.clearRect(0, 0, 960, 640);
-  drawSceneWithBuildings(c);
+  drawSceneWithBuildings(c, completeT);
   const t = completeT;
   const bp = isoCenter(1, 2);
   const birdTarget = { x: bp.x, y: bp.y - 78 };
@@ -735,7 +761,7 @@ function drawCompleteScene(c) {
 }
 function draw(t) {
   if (screen === 'build' || screen === 'confirm') {
-    drawSceneWithBuildings(ctx);
+    drawSceneWithBuildings(ctx, t);
     // 选中的建筑跟随显示一个占位提示
     if (screen === 'build' && selectedBuilding) {
       ctx.strokeStyle = 'rgba(255,210,74,0.9)';
@@ -759,25 +785,25 @@ function draw(t) {
         ctx.fill();
       }
       ctx.globalAlpha = 0.65;
-      drawCubeBuilding(ctx, getBuilding(curCat, dragState.b), dragState.x, dragState.y - 24, 0);
+      drawCubeBuilding(ctx, getBuilding(dragState.b), dragState.x, dragState.y - 24, 0);
       ctx.globalAlpha = 1;
     }
   } else if (screen === 'complete') {
     const c = els.completeCanvas.getContext('2d');
     drawCompleteScene(c);
   } else if (screen === 'menu') {
-    drawSceneBg(ctx, getCategory('home'), getScene('home', 'tower'));
+    drawSceneBg(ctx, getGround('grass'));
     drawBird(ctx, menuBird, W * 0.5 + Math.sin(t * 0.5) * 120, H * 0.3 + Math.sin(t * 0.8) * 20, t, 1, 1, t * 7);
   } else {
     // scene-select / adopt 等：显示一个简单的绿地背景
-    drawSceneBg(ctx, getCategory('green'), getScene('green', 'park'));
+    drawSceneBg(ctx, getGround('grass'));
     drawBird(ctx, menuBird, W * 0.3 + Math.sin(t * 0.4) * 80, H * 0.35, t, 1, 1, t * 7);
   }
 }
 
 // ==================== 按钮 ====================
 function wire(el, fn) { if (el) el.addEventListener('click', () => { ensureAudio(); fn(); }); }
-wire(els.btnBuild, () => { sound('ui'); renderSceneSelect(); showScreen('scene-select'); });
+wire(els.btnBuild, () => { sound('ui'); renderGroundSelect(); showScreen('scene-select'); });
 wire(els.btnAdopt, () => { sound('ui'); openAdopt(); });
 wire(els.btnGallery, () => { sound('ui'); renderCollection('bird'); showScreen('collection'); });
 wire(els.btnColBack, () => { sound('ui'); showScreen('menu'); updateStarDisplay(); });
@@ -812,7 +838,7 @@ if (typeof window !== 'undefined' && window.__BBLD_DEBUG__) {
     get screen() { return screen; },
     get grid() { return grid; },
     get year() { return save.year; },
-    startComplete, doFeed, doPlay, addStars, openAdopt, startBuild, renderSceneSelect, draw, renderCollection,
+    startComplete, doFeed, doPlay, addStars, openAdopt, startBuild, renderGroundSelect, draw, renderCollection,
     unlockedBirds, unlockedPeople, randomUnlockedBird, randomUnlockedPeople,
     get selectedBuilding() { return selectedBuilding; }
     ,get totalEarned() { return save.totalEarned; }

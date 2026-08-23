@@ -3,60 +3,64 @@
    3 类场景（居住/绿地/学校），每类 3 个场景 + 5~6 个建筑
    ========================================================= */
 
-const SCENE_CATEGORIES = [
+// ---- 地面类型（先选地面：水泥地 / 沙地 / 绿地）----
+const GROUNDS = [
+  { id: 'cement', name: '水泥地', base: '#8f9096', cellA: '#b9babd', cellB: '#aaaaae', border: 'rgba(60,60,66,0.4)' },
+  { id: 'sand',   name: '沙地',   base: '#c2a96a', cellA: '#e6cf8c', cellB: '#d8c179', border: 'rgba(120,90,40,0.35)' },
+  { id: 'grass',  name: '绿地',   base: '#5f9f42', cellA: '#93da70', cellB: '#86cd60', border: 'rgba(40,90,40,0.3)' }
+];
+
+// ---- 建筑类别（点击类别出现一批对应建筑；anim 决定放置后动画）----
+const BUILDING_CATEGORIES = [
   {
-    id: 'home', name: '居住场景',
-    sceneBg: { sky1: '#7ec8ff', sky2: '#d6efff', ground: '#8fcf6a', ground2: '#6faf4a' },
-    scenes: [
-      { id: 'tower',    name: '高楼小区' },
-      { id: 'elevator', name: '电梯房' },
-      { id: 'villa',    name: '别墅' }
-    ],
+    id: 'house', name: '民居', anim: 'light',
     buildings: [
-      { id: 'tall',      name: '高楼',      shape: 'tall',   c: '#5a8fd0', c2: '#7fb0e8' },
-      { id: 'villa2',    name: '小别墅',    shape: 'house',  c: '#e0a45a', c2: '#b97b3a' },
-      { id: 'elev',      name: '电梯房',    shape: 'tall',   c: '#6fa0e0', c2: '#9fc0f0' },
-      { id: 'garden',    name: '花园洋房',  shape: 'house',  c: '#d98a5a', c2: '#b0623a' },
-      { id: 'cabin',     name: '小木屋',    shape: 'cabin',  c: '#a9743f', c2: '#7d5226' },
-      { id: 'treehouse', name: '树屋',      shape: 'tree',   c: '#4a9e3a', c2: '#2f7a22' }
+      { id: 'tall',      name: '高楼',     shape: 'tall',   c: '#5a8fd0', c2: '#7fb0e8', anim: 'light' },
+      { id: 'villa',     name: '小别墅',   shape: 'house',  c: '#e0a45a', c2: '#b97b3a', anim: 'light' },
+      { id: 'elev',      name: '电梯房',   shape: 'tall',   c: '#6fa0e0', c2: '#9fc0f0', anim: 'light' },
+      { id: 'cabin',     name: '小木屋',   shape: 'cabin',  c: '#a9743f', c2: '#7d5226', anim: 'light' },
+      { id: 'treehouse', name: '树屋',     shape: 'tree',   c: '#4a9e3a', c2: '#2f7a22', anim: 'light' },
+      { id: 'garden',    name: '花园洋房', shape: 'house',  c: '#d98a5a', c2: '#b0623a', anim: 'light' }
     ]
   },
   {
-    id: 'green', name: '绿地场景',
-    sceneBg: { sky1: '#9fe0ff', sky2: '#e8f9ff', ground: '#7fcf5f', ground2: '#5faf3f' },
-    scenes: [
-      { id: 'park', name: '绿地公园' },
-      { id: 'mall', name: '小鸟商场' },
-      { id: 'lake', name: '人工湖' }
-    ],
+    id: 'school', name: '学校', anim: 'people',
     buildings: [
-      { id: 'park2',   name: '小公园',   shape: 'tree',    c: '#5fbf4a', c2: '#3c9929' },
-      { id: 'pond',    name: '人工湖',   shape: 'pond',    c: '#4aa8e8', c2: '#2f86c4' },
-      { id: 'flower',  name: '花坛',     shape: 'flower',  c: '#ff7ac8', c2: '#ffb0dd' },
-      { id: 'pavilion',name: '凉亭',     shape: 'pavilion',c: '#c98a5a', c2: '#a56a3a' },
-      { id: 'swing',   name: '秋千',     shape: 'swing',   c: '#7b5ae0', c2: '#b08cff' },
-      { id: 'cafe',    name: '小鸟咖啡屋', shape: 'cafe',  c: '#d9824a', c2: '#b0662f' }
+      { id: 'kg',      name: '幼儿园', shape: 'school',  c: '#ff8a5a', c2: '#ffc07d', anim: 'people' },
+      { id: 'primary', name: '小学',   shape: 'school',  c: '#5a9fd0', c2: '#9fc8f0', anim: 'people' },
+      { id: 'middle',  name: '中学',   shape: 'school',  c: '#4a8ae0', c2: '#8ab8f0', anim: 'people' },
+      { id: 'library', name: '图书馆', shape: 'library', c: '#b06ad0', c2: '#d0a0e8', anim: 'people' },
+      { id: 'track',   name: '操场',   shape: 'track',   c: '#e07a3a', c2: '#f0a060', anim: 'people' },
+      { id: 'art',     name: '艺术馆', shape: 'art',     c: '#e05a8a', c2: '#f08ab0', anim: 'people' }
     ]
   },
   {
-    id: 'school', name: '学校场景',
-    sceneBg: { sky1: '#b0d8ff', sky2: '#f0f8ff', ground: '#9fcf6f', ground2: '#7faf4f' },
-    scenes: [
-      { id: 'kg',      name: '幼儿小鸟幼儿园' },
-      { id: 'primary', name: '小鸟小学' },
-      { id: 'middle',  name: '小鸟中学' }
-    ],
+    id: 'shop', name: '商店', anim: 'people',
     buildings: [
-      { id: 'kg2',     name: '幼儿园',  shape: 'school',  c: '#ff8a5a', c2: '#ffc07d' },
-      { id: 'primary2',name: '小学',    shape: 'school',  c: '#5a9fd0', c2: '#9fc8f0' },
-      { id: 'school2', name: '中学',    shape: 'school',  c: '#4a8ae0', c2: '#8ab8f0' },
-      { id: 'library', name: '图书馆',  shape: 'library', c: '#b06ad0', c2: '#d0a0e8' },
-      { id: 'track',   name: '操场',    shape: 'track',   c: '#e07a3a', c2: '#f0a060' },
-      { id: 'art',     name: '艺术馆',  shape: 'art',     c: '#e05a8a', c2: '#f08ab0' }
+      { id: 'cafe',     name: '小鸟咖啡屋', shape: 'cafe',   c: '#d9824a', c2: '#b0662f', anim: 'light' },
+      { id: 'mall2',    name: '小商场',     shape: 'tall',   c: '#7a8fd0', c2: '#a0b0e8', anim: 'light' },
+      { id: 'flower',   name: '花店',       shape: 'flower', c: '#ff7ac8', c2: '#ffb0dd', anim: 'spark' },
+      { id: 'bakery',   name: '面包房',     shape: 'cafe',   c: '#d0a04a', c2: '#b0802f', anim: 'light' },
+      { id: 'toy',      name: '玩具店',     shape: 'shop',   c: '#ff8a5a', c2: '#ffc07d', anim: 'spark' },
+      { id: 'fountain', name: '喷泉',       shape: 'pond',   c: '#5ab8f0', c2: '#2f86c4', anim: 'flow' }
+    ]
+  },
+  {
+    id: 'park', name: '公园', anim: 'flow',
+    buildings: [
+      { id: 'park2',    name: '小公园', shape: 'tree',    c: '#5fbf4a', c2: '#3c9929', anim: 'sway' },
+      { id: 'pond',     name: '人工湖', shape: 'pond',    c: '#4aa8e8', c2: '#2f86c4', anim: 'flow' },
+      { id: 'pavilion', name: '凉亭',   shape: 'pavilion',c: '#c98a5a', c2: '#a56a3a', anim: 'people' },
+      { id: 'swing',    name: '秋千',   shape: 'swing',   c: '#7b5ae0', c2: '#b08cff', anim: 'people' },
+      { id: 'flowerbed',name: '花坛',   shape: 'flower',  c: '#ff7ac8', c2: '#ffb0dd', anim: 'spark' },
+      { id: 'bench',    name: '长椅',   shape: 'pavilion',c: '#8a6a4a', c2: '#6a4a2a', anim: 'people' }
     ]
   }
 ];
 
+// 所有建筑扁平面（供查找）
+const ALL_BUILDINGS = [];
+for (const cat of BUILDING_CATEGORIES) for (const b of cat.buildings) ALL_BUILDINGS.push(b);
 // 年份名称：一年 ~ 十六年
 const YEAR_NAMES = ['一年', '二年', '三年', '四年', '五年', '六年', '七年', '八年',
                     '九年', '十年', '十一年', '十二年', '十三年', '十四年', '十五年', '十六年'];

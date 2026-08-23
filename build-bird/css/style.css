@@ -154,3 +154,11 @@ h2 { font-size:24px; letter-spacing:2px; margin-bottom:10px; }
 .col-name { font-size:13px; font-weight:800; margin-top:4px; }
 .col-status { font-size:11px; color:#9db4e8; margin-top:2px; }
 .col-card.owned .col-status { color:#4ae0a0; }
+/* 建筑类别页签（民居/学校/商店/公园） */
+.palette-cat {
+  min-width:50px; padding:10px 8px; cursor:pointer; text-align:center; flex-shrink:0;
+  font-size:13px; font-weight:800; color:#cfe0ff;
+  background:rgba(60,80,150,.55); border:2px solid rgba(120,160,255,.35); border-radius:10px;
+  touch-action:none; -webkit-user-select:none; user-select:none;
+}
+.palette-cat.active { background:rgba(255,210,74,.28); border-color:#ffd24a; color:#ffd24a; }
