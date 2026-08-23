@@ -190,3 +190,13 @@ h2 { font-size:24px; letter-spacing:2px; margin-bottom:10px; }
 .dr-item:active { border-color:#ffd24a; background:rgba(255,210,74,.15); }
 .dr-item canvas { width:56px; height:40px; }
 .dr-name { font-size:11px; font-weight:700; color:#eaf1ff; }
+/* ============ 建造场景 SVG（矢量，永不模糊） ============ */
+#build-svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:4; }
+#build { background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; }
+@keyframes bb-blink { 0%,100%{opacity:.25} 50%{opacity:1} }
+@keyframes bb-ripple { 0%{transform:scale(.35);opacity:.8} 100%{transform:scale(1.7);opacity:0} }
+@keyframes bb-walk { 0%,100%{transform:translateX(0)} 50%{transform:translateX(-22px)} }
+.anim-light { animation:bb-blink 1.4s infinite; }
+.anim-ripple { animation:bb-ripple 1.3s infinite; transform-origin:0 0; }
+.anim-walk { animation:bb-walk 3.2s infinite; }
+.anim-spark { animation:bb-blink 1.2s infinite; }

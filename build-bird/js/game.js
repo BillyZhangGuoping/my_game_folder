@@ -56,7 +56,7 @@ const $ = id => document.getElementById(id);
 const els = {
   menu: $('menu'), menuStars: $('menu-stars'), menuYear: $('menu-year'), adoptTip: $('adopt-tip'),
   sceneSelect: $('scene-select'), catTabs: $('cat-tabs'), sceneGrid: $('scene-grid'),
-  build: $('build'), buildYear: $('build-year'), buildTimer: $('build-timer'), buildTip: $('build-tip'),
+  build: $('build'), buildYear: $('build-year'), buildTimer: $('build-timer'), buildTip: $('build-tip'), buildSvg: $('build-svg'),
   paletteBar: $('palette-bar'), pbCat: $('pb-cat'), pbSel: $('pb-sel'),
   paletteDrawer: $('palette-drawer'), drawerBackdrop: $('drawer-backdrop'), drawerRows: $('drawer-rows'), btnDrawerClose: $('btn-drawer-close'),
   confirm: $('confirm'),
@@ -65,7 +65,7 @@ const els = {
   btnBuild: $('btn-build'), btnAdopt: $('btn-adopt'), btnCollection: $('btn-collection'),
   btnSceneBack: $('btn-scene-back'), btnDone: $('btn-done'),
   btnEdit: $('btn-edit'), btnConfirm: $('btn-confirm'), btnNext: $('btn-next'),
-  btnFeed: $('btn-feed'), btnPlay: $('btn-play'), btnAdoptBack: $('btn-adopt-back'),
+  btnFeed: $('btn-feed'), btnPlay: $('btn-play'), btnAdoptBack: $('btn-adopt-back'), btnAddMore: $('btn-addmore'),
   collection: $('collection'), colTabs: $('col-tabs'), colGrid: $('col-grid'), colTip: $('col-tip'),
   btnGallery: $('btn-gallery'), btnColBack: $('btn-col-back')
 };
@@ -151,9 +151,9 @@ function sound(name) {
 
 // ==================== 输入 ====================
 // 建造：点击画布放置建筑（伪3D 等距网格，地面 45°）
-const ISO_COLS = 7, ISO_ROWS = 5;
+const ISO_COLS = 9, ISO_ROWS = 7;
 const ISO_CW = 100, ISO_CH = 50;
-const ISO_OX = W / 2, ISO_OY = 178;
+const ISO_OX = W / 2, ISO_OY = 150;
 function isoCenter(r, c) {
   return { x: ISO_OX + (c - r) * (ISO_CW / 2), y: ISO_OY + (r + c) * (ISO_CH / 2) };
 }
@@ -177,9 +177,13 @@ canvas.addEventListener('click', (e) => {
     if (selectedBuilding) {
       grid[cell.r][cell.c] = selectedBuilding;
       sound('place');
+      renderBuildSVG();
+      placedCount++;
+      if (placedCount === 1) openConfirm();
     } else if (grid[cell.r][cell.c]) {
       grid[cell.r][cell.c] = null; // 无选中时点击已放置建筑 = 拆除
       sound('remove');
+      renderBuildSVG();
     }
   }
 });
@@ -196,6 +200,7 @@ window.addEventListener('pointermove', (e) => {
     const p = toCanvas(e.clientX, e.clientY);
     dragState.x = p.x; dragState.y = p.y;
     dragState.cell = hitIsoCell(p.x, p.y);
+    updateGhostSVG();
   }
 });
 window.addEventListener('pointerup', (e) => {
@@ -204,7 +209,11 @@ window.addEventListener('pointerup', (e) => {
     if (dragState.cell) {
       grid[dragState.cell.r][dragState.cell.c] = dragState.b;
       sound('place');
+      renderBuildSVG();
+      placedCount++;
+      if (placedCount === 1) openConfirm();
     }
+    updateGhostSVG();
     closeDrawer();
   } else {
     // 点击选择建筑
@@ -237,6 +246,8 @@ let completeBird = BIRD_COLLECTION[0];
 let completeOwner = PERSON_COLLECTION[0];
 let completeKids = [PERSON_COLLECTION[0], PERSON_COLLECTION[1], PERSON_COLLECTION[1]];
 let dragState = null;   // 拖拽建筑 { b, sx, sy, x, y, cell, active }
+let placedCount = 0;    // 已放置数量（首个放置后跳到完成确认）
+let completionRewarded = false; // 完成奖励是否已发放（继续添加后再完成不重复发）
 let suppressNextPaletteClick = false;
 
 // ==================== 屏幕 ====================
@@ -251,6 +262,7 @@ function showScreen(name) {
   set(els.complete, name === 'complete');
   set(els.adopt, name === 'adopt');
   set(els.collection, name === 'collection');
+  if (els.buildSvg) els.buildSvg.classList.toggle('hidden', !(name === 'build' || name === 'confirm'));
 }
 function updateStarDisplay() {
   els.menuStars.textContent = save.stars;
@@ -297,8 +309,11 @@ function startBuild(groundId) {
   buildTime = BUILD_TIME_LIMIT;
   buildRunning = true;
   lastTickSec = -1;
+  placedCount = 0;
+  completionRewarded = false;
   renderPalette();
   closeDrawer();
+  renderBuildSVG();
   updateBuildHUD();
   els.buildTip.textContent = '点下方「选择建筑」，按住可拖到地面放置，或点选后点地面';
   showScreen('build');
@@ -373,17 +388,22 @@ function openConfirm() {
 // ==================== 完成 ====================
 function startComplete() {
   completeT = 0;
-  // 奖励：+1 星，年份 +1（最多十六年）
-  save.stars += 1;
-  save.totalEarned += 1;
+  const isReward = !completionRewarded;
+  let newYear = save.year;
+  if (isReward) {
+    completionRewarded = true;
+    // 奖励：+1 星，年份 +1（最多十六年）——只在真正完成时发一次
+    save.stars += 1;
+    save.totalEarned += 1;
+    newYear = save.year + 1;
+    if (save.year < 16) save.year++;
+    persist();
+  }
   completeBird = randomUnlockedBird();
   const people = randomUnlockedPeople(4);
   completeOwner = people[0];
   completeKids = people.slice(1);
-  const newYear = save.year + 1;
-  if (save.year < 16) save.year++;
-  persist();
-  let msg = '第一次好了，你可以再玩一次！ +1⭐';
+  let msg = isReward ? '第一次好了，你可以再玩一次！ +1⭐' : '加建完成！可继续添加或领取奖励';
   sound('chime');
   if (newYear === 1) msg += '\n🎓 解锁年份：做一年';
   else if (save.year >= 16) msg += '\n🏆 十六年全部完成！';
@@ -531,6 +551,135 @@ function drawScenePreview(c, ground) {
   c.beginPath(); c.arc(w - 40, 26, 14, 0, Math.PI * 2); c.fill();
   c.fillStyle = 'rgba(80,120,160,0.6)';
   c.fillRect(w / 2 - 30, h * 0.5, 60, 26);
+}
+// ---- SVG 矢量渲染：建筑转 SVG ----
+function buildingSVG(b) {
+  let s = '';
+  if (isCubeBuilding(b)) {
+    const top = shade(b.c2, 1.12), left = shade(b.c, 0.92), right = shade(b.c, 0.7);
+    s += '<ellipse cx="0" cy="5" rx="38" ry="18" fill="rgba(0,0,0,0.18)"/>';
+    s += '<polygon points="0,-58 30,-44 0,-30 -30,-44" fill="' + top + '"/>';
+    s += '<polygon points="0,-30 -30,-44 -30,0 0,14" fill="' + left + '"/>';
+    s += '<polygon points="0,-30 30,-44 30,0 0,14" fill="' + right + '"/>';
+    s += '<text x="0" y="-37" text-anchor="middle" font-size="20">' + (EMBLEM_MAP[b.shape] || '⭐') + '</text>';
+  } else {
+    switch (b.shape) {
+      case 'tree':
+        s += '<rect x="-6" y="-10" width="12" height="24" fill="#6a4a2a"/>';
+        s += '<circle cx="-12" cy="-22" r="16" fill="' + b.c + '"/><circle cx="12" cy="-22" r="16" fill="' + b.c + '"/><circle cx="0" cy="-34" r="17" fill="' + b.c + '"/>';
+        break;
+      case 'pond':
+        s += '<ellipse cx="0" cy="0" rx="40" ry="18" fill="' + b.c + '"/>';
+        s += '<ellipse cx="-7" cy="-3" rx="20" ry="8" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="2"/>';
+        break;
+      case 'flower':
+        for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5; s += '<circle cx="' + (Math.cos(a) * 14).toFixed(1) + '" cy="' + (Math.sin(a) * 8 - 6).toFixed(1) + '" r="8" fill="' + (i % 2 ? b.c : b.c2) + '"/>'; }
+        s += '<circle cx="0" cy="-6" r="6" fill="#ffd24a"/><rect x="-3" y="4" width="6" height="14" fill="#4a9e3a"/>';
+        break;
+      case 'pavilion':
+        s += '<rect x="-28" y="2" width="56" height="5" fill="#a56a3a"/><rect x="-25" y="-22" width="4" height="24" fill="#8a5a2a"/><rect x="21" y="-22" width="4" height="24" fill="#8a5a2a"/>';
+        s += '<polygon points="-38,-22 0,-44 38,-22" fill="' + b.c + '"/>';
+        break;
+      case 'swing':
+        s += '<line x1="-22" y1="-26" x2="-22" y2="6" stroke="' + b.c + '" stroke-width="3"/><line x1="22" y1="-26" x2="22" y2="6" stroke="' + b.c + '" stroke-width="3"/>';
+        s += '<line x1="-30" y1="-26" x2="30" y2="-26" stroke="' + b.c + '" stroke-width="3"/>';
+        s += '<rect x="-20" y="1" width="12" height="3" fill="' + b.c2 + '"/><rect x="8" y="1" width="12" height="3" fill="' + b.c2 + '"/>';
+        s += '<line x1="-20" y1="4" x2="-15" y2="-26" stroke="' + b.c + '" stroke-width="1.5"/><line x1="-8" y1="4" x2="-13" y2="-26" stroke="' + b.c + '" stroke-width="1.5"/>';
+        s += '<line x1="20" y1="4" x2="15" y2="-26" stroke="' + b.c + '" stroke-width="1.5"/><line x1="8" y1="4" x2="13" y2="-26" stroke="' + b.c + '" stroke-width="1.5"/>';
+        break;
+      case 'cafe':
+        s += '<rect x="-34" y="-14" width="68" height="24" fill="' + b.c2 + '"/><rect x="-34" y="-30" width="68" height="16" fill="' + b.c + '"/>';
+        s += '<rect x="-22" y="-4" width="44" height="10" fill="#fff"/><rect x="-6" y="4" width="12" height="10" fill="#7a4a22"/>';
+        break;
+      case 'shop':
+        s += '<rect x="-30" y="-22" width="60" height="34" fill="' + b.c2 + '"/><rect x="-30" y="-30" width="60" height="10" fill="' + b.c + '"/>';
+        s += '<rect x="-6" y="-2" width="12" height="16" fill="#7a4a22"/><text x="0" y="-8" text-anchor="middle" font-size="16">🎁</text>';
+        break;
+      case 'school':
+        s += '<rect x="-38" y="-26" width="76" height="38" fill="' + b.c2 + '"/><rect x="-38" y="-36" width="76" height="12" fill="' + b.c + '"/>';
+        s += '<rect x="-28" y="-18" width="14" height="8" fill="#eaf4ff"/><rect x="-8" y="-18" width="14" height="8" fill="#eaf4ff"/><rect x="12" y="-18" width="14" height="8" fill="#eaf4ff"/>';
+        s += '<rect x="-28" y="-6" width="14" height="8" fill="#eaf4ff"/><rect x="-8" y="-6" width="14" height="8" fill="#eaf4ff"/><rect x="12" y="-6" width="14" height="8" fill="#eaf4ff"/>';
+        s += '<line x1="26" y1="-48" x2="26" y2="-36" stroke="#ff5a5a" stroke-width="3"/><polygon points="29,-48 40,-44 29,-40" fill="#ffd24a"/>';
+        break;
+      case 'library':
+        s += '<rect x="-34" y="-24" width="68" height="36" fill="' + b.c + '"/><rect x="-34" y="-34" width="68" height="12" fill="' + b.c2 + '"/>';
+        s += '<rect x="-24" y="-14" width="10" height="13" fill="#fff"/><rect x="-8" y="-14" width="10" height="13" fill="#fff"/><rect x="8" y="-14" width="10" height="13" fill="#fff"/>';
+        s += '<rect x="-22" y="-11" width="6" height="7" fill="#8a4a9a"/><rect x="-6" y="-11" width="6" height="7" fill="#8a4a9a"/><rect x="10" y="-11" width="6" height="7" fill="#8a4a9a"/>';
+        break;
+      case 'track':
+        s += '<ellipse cx="0" cy="2" rx="38" ry="15" fill="none" stroke="' + b.c2 + '" stroke-width="8"/><ellipse cx="0" cy="2" rx="25" ry="8" fill="none" stroke="#fff" stroke-width="2"/>';
+        break;
+      case 'art':
+        s += '<rect x="-32" y="-24" width="64" height="34" fill="' + b.c2 + '"/><rect x="-32" y="-34" width="64" height="12" fill="' + b.c + '"/>';
+        s += '<rect x="-22" y="-16" width="16" height="12" fill="#ffd24a"/><rect x="6" y="-16" width="16" height="12" fill="#7ce8ff"/>';
+        s += '<circle cx="-14" cy="-10" r="3.5" fill="#ff7ac8"/><circle cx="14" cy="-10" r="3.5" fill="#ff7ac8"/>';
+        break;
+    }
+  }
+  s += '<rect x="-30" y="16" width="60" height="14" rx="6" fill="rgba(10,16,40,0.75)"/>';
+  s += '<text x="0" y="27" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">' + b.name + '</text>';
+  s += buildingAnimSVG(b);
+  return s;
+}
+function buildingAnimSVG(b) {
+  if (!b.anim) return '';
+  if (b.anim === 'light') {
+    return '<rect x="-19" y="-48" width="9" height="9" rx="1" fill="rgba(255,220,120,0.9)" class="anim-light"/><rect x="10" y="-48" width="9" height="9" rx="1" fill="rgba(255,220,120,0.9)" class="anim-light"/>';
+  } else if (b.anim === 'flow') {
+    return '<ellipse cx="0" cy="0" rx="16" ry="7" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="2" class="anim-ripple"/>';
+  } else if (b.anim === 'people') {
+    return '<g transform="translate(26,6)" class="anim-walk"><circle cy="-10" r="3" fill="#ffd9b8"/><rect x="-3" y="-7" width="6" height="7" rx="2" fill="#ff8a3d"/></g>';
+  } else if (b.anim === 'spark' || b.anim === 'light') {
+    return '<text x="0" y="-40" text-anchor="middle" font-size="11" fill="#ffe695" class="anim-spark">✦</text>';
+  } else if (b.anim === 'sway') {
+    return '<circle cx="14" cy="-30" r="2" fill="#fff" class="anim-spark"/>';
+  }
+  return '';
+}
+function renderBuildSVG() {
+  const svg = els.buildSvg;
+  if (!svg) return;
+  const g = getGround(curGround);
+  let h = '<defs><linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ec9ff"/><stop offset="1" stop-color="#d8f0ff"/></linearGradient></defs>';
+  h += '<rect width="960" height="640" fill="url(#skyG)"/>';
+  h += '<circle cx="850" cy="90" r="34" fill="rgba(255,244,190,0.95)"/>';
+  h += '<ellipse cx="130" cy="70" rx="55" ry="18" fill="rgba(255,255,255,0.9)"/>';
+  h += '<ellipse cx="430" cy="100" rx="55" ry="18" fill="rgba(255,255,255,0.9)"/>';
+  h += '<ellipse cx="730" cy="80" rx="55" ry="18" fill="rgba(255,255,255,0.9)"/>';
+  h += '<rect x="0" y="' + (ISO_OY - 34) + '" width="960" height="' + (640 - ISO_OY + 34) + '" fill="' + g.base + '"/>';
+  for (let r = 0; r < ISO_ROWS; r++) {
+    for (let ci = 0; ci < ISO_COLS; ci++) {
+      const p = isoCenter(r, ci);
+      h += '<path d="M ' + p.x + ',' + (p.y - ISO_CH / 2) + ' L ' + (p.x + ISO_CW / 2) + ',' + p.y + ' L ' + p.x + ',' + (p.y + ISO_CH / 2) + ' L ' + (p.x - ISO_CW / 2) + ',' + p.y + ' Z" fill="' + ((r + ci) % 2 ? g.cellA : g.cellB) + '" stroke="' + g.border + '" stroke-width="1.5"/>';
+    }
+  }
+  for (let r = 0; r < ISO_ROWS; r++) {
+    for (let ci = 0; ci < ISO_COLS; ci++) {
+      if (grid[r][ci]) {
+        const b = getBuilding(grid[r][ci]);
+        const p = isoCenter(r, ci);
+        h += '<g transform="translate(' + p.x + ',' + p.y + ')">' + buildingSVG(b) + '</g>';
+      }
+    }
+  }
+  if (selectedBuilding) {
+    for (let r = 0; r < ISO_ROWS; r++) for (let ci = 0; ci < ISO_COLS; ci++) {
+      const p = isoCenter(r, ci);
+      h += '<path d="M ' + p.x + ',' + (p.y - ISO_CH / 2) + ' L ' + (p.x + ISO_CW / 2) + ',' + p.y + ' L ' + p.x + ',' + (p.y + ISO_CH / 2) + ' L ' + (p.x - ISO_CW / 2) + ',' + p.y + ' Z" fill="none" stroke="rgba(255,210,74,0.8)" stroke-width="1.5" stroke-dasharray="6 5"/>';
+    }
+  }
+  h += '<g id="ghost-g"></g>';
+  svg.innerHTML = h;
+}
+function updateGhostSVG() {
+  const svg = els.buildSvg;
+  if (!svg) return;
+  const g = svg.querySelector ? svg.querySelector('#ghost-g') : null;
+  if (!g) return;
+  if (!dragState || !dragState.active) { g.innerHTML = ''; return; }
+  const b = getBuilding(dragState.b);
+  g.setAttribute('transform', 'translate(' + dragState.x + ',' + (dragState.y - 24) + ')');
+  g.innerHTML = '<g opacity="0.65">' + buildingSVG(b) + '</g>';
 }
 function drawSceneBg(ctx2, ground) {
   const g = ctx2.createLinearGradient(0, 0, 0, H);
@@ -926,6 +1075,7 @@ function drawCompleteScene(c) {
 }
 function draw(t) {
   if (screen === 'build' || screen === 'confirm') {
+    return; // 建造场景由 #build-svg 矢量绘制
     drawSceneWithBuildings(ctx, t);
     // 选中的建筑跟随显示一个占位提示
     if (screen === 'build' && selectedBuilding) {
@@ -980,6 +1130,7 @@ wire(els.btnSceneBack, () => { sound('ui'); showScreen('menu'); updateStarDispla
 wire(els.btnDone, () => { sound('ui'); openConfirm(); });
 wire(els.btnEdit, () => { sound('ui'); buildRunning = true; showScreen('build'); });
 wire(els.btnConfirm, () => { sound('ui'); sound('win'); startComplete(); });
+wire(els.btnAddMore, () => { sound('ui'); buildTime = BUILD_TIME_LIMIT; buildRunning = true; lastTickSec = -1; showScreen('build'); renderBuildSVG(); });
 wire(els.btnNext, () => { sound('ui'); showScreen('menu'); updateStarDisplay(); });
 wire(els.btnFeed, () => doFeed());
 wire(els.btnPlay, () => doPlay());
