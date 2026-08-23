@@ -169,6 +169,30 @@ canvas.addEventListener('click', (e) => {
     }
   }
 });
+function toCanvas(cx, cy) {
+  const r = canvas.getBoundingClientRect();
+  return { x: (cx - r.left) * (W / r.width), y: (cy - r.top) * (H / r.height) };
+}
+// 拖拽放置：从「居家」按住建筑拖到地面
+window.addEventListener('pointermove', (e) => {
+  if (!dragState) return;
+  const moved = Math.hypot(e.clientX - dragState.sx, e.clientY - dragState.sy);
+  if (moved > 8) dragState.active = true;
+  if (dragState.active) {
+    const p = toCanvas(e.clientX, e.clientY);
+    dragState.x = p.x; dragState.y = p.y;
+    dragState.cell = hitIsoCell(p.x, p.y);
+  }
+});
+window.addEventListener('pointerup', (e) => {
+  if (!dragState) return;
+  if (dragState.active && dragState.cell) {
+    grid[dragState.cell.r][dragState.cell.c] = dragState.b;
+    sound('place');
+    suppressNextPaletteClick = true;
+  }
+  dragState = null;
+});
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 window.addEventListener('pointerdown', () => ensureAudio(), { once: true });
 window.addEventListener('blur', () => { if (screen === 'build') openConfirm(); });
@@ -185,6 +209,8 @@ let completeT = 0;          // 完成动画时间
 let firstDoneShown = false;
 let menuT = 0;
 let lastTickSec = -1;
+let dragState = null;   // 拖拽建筑 { b, sx, sy, x, y, cell, active }
+let suppressNextPaletteClick = false;
 
 // ==================== 屏幕 ====================
 function showScreen(name) {
@@ -248,7 +274,7 @@ function startBuild(catId, sceneId) {
   lastTickSec = -1;
   renderPalette();
   updateBuildHUD();
-  els.buildTip.textContent = '点击「居家」里的建筑，再点画面放置 · 再点一次可拆除';
+  els.buildTip.textContent = '按住「居家」里的建筑拖到地面放置，或点选后再点地面 · 再点一次可拆除';
   showScreen('build');
 }
 function renderPalette() {
@@ -267,7 +293,13 @@ function renderPalette() {
     const nm = document.createElement('div');
     nm.className = 'p-name'; nm.textContent = b.name;
     item.appendChild(cv); item.appendChild(nm);
+    item.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      dragState = { b: b.id, sx: e.clientX, sy: e.clientY, x: 0, y: 0, cell: null, active: false };
+      if (item.setPointerCapture) { try { item.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } }
+    });
     item.addEventListener('click', () => {
+      if (suppressNextPaletteClick) { suppressNextPaletteClick = false; return; }
       selectedBuilding = selectedBuilding === b.id ? null : b.id;
       sound(selectedBuilding ? 'select' : 'ui');
       renderPalette();
@@ -657,6 +689,18 @@ function draw(t) {
         }
       }
       ctx.setLineDash([]);
+    }
+    // 拖拽中的幽灵方块 + 目标格高亮
+    if (dragState && dragState.active) {
+      if (dragState.cell) {
+        const hp = isoCenter(dragState.cell.r, dragState.cell.c);
+        ctx.fillStyle = 'rgba(255,210,74,0.28)';
+        isoDiamond(ctx, hp.x, hp.y, ISO_CW / 2 - 1, ISO_CH / 2 - 1);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 0.65;
+      drawCubeBuilding(ctx, getBuilding(curCat, dragState.b), dragState.x, dragState.y - 24, 0);
+      ctx.globalAlpha = 1;
     }
   } else if (screen === 'complete') {
     const c = els.completeCanvas.getContext('2d');

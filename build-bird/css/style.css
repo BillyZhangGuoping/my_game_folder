@@ -113,7 +113,7 @@ h2 { font-size:24px; letter-spacing:2px; margin-bottom:10px; }
   border-radius:14px; padding:8px;
 }
 .palette-item {
-  min-width:84px; cursor:pointer; text-align:center;
+  min-width:84px; cursor:grab; text-align:center; touch-action:none; -webkit-user-select:none; user-select:none;
   background:rgba(40,60,130,.55); border:2px solid rgba(120,160,255,.35);
   border-radius:10px; padding:5px; flex-shrink:0;
 }
