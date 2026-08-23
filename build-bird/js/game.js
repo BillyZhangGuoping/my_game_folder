@@ -68,6 +68,35 @@ const rand = (a, b) => a + Math.random() * (b - a);
 function getCategory(id) { return SCENE_CATEGORIES.find(c => c.id === id) || SCENE_CATEGORIES[0]; }
 function getScene(catId, sceneId) { const c = getCategory(catId); return c.scenes.find(s => s.id === sceneId) || c.scenes[0]; }
 function getBuilding(catId, bId) { const c = getCategory(catId); return c.buildings.find(b => b.id === bId) || c.buildings[0]; }
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = clamp(Math.round(((n >> 16) & 255) * f), 0, 255);
+  const g = clamp(Math.round(((n >> 8) & 255) * f), 0, 255);
+  const b = clamp(Math.round((n & 255) * f), 0, 255);
+  return 'rgb(' + r + ',' + g + ',' + b + ')';
+}
+function isoDiamond(c, x, y, w, h) {
+  c.beginPath();
+  c.moveTo(x, y - h);
+  c.lineTo(x + w, y);
+  c.lineTo(x, y + h);
+  c.lineTo(x - w, y);
+  c.closePath();
+}
+function isoBox(c, x, y, w, h, depth, topColor, leftColor, rightColor) {
+  const x0 = x - w, x1 = x, x2 = x + w;
+  const tBack = y - h - depth, tMid = y - h, tFront = y - h + depth;
+  const bMid = y, bFront = y + depth;
+  // 右面（最深）
+  c.fillStyle = rightColor;
+  c.beginPath(); c.moveTo(x1, tFront); c.lineTo(x2, tMid); c.lineTo(x2, bMid); c.lineTo(x1, bFront); c.closePath(); c.fill();
+  // 左面（中间）
+  c.fillStyle = leftColor;
+  c.beginPath(); c.moveTo(x1, tFront); c.lineTo(x0, tMid); c.lineTo(x0, bMid); c.lineTo(x1, bFront); c.closePath(); c.fill();
+  // 顶面（最亮）
+  c.fillStyle = topColor;
+  c.beginPath(); c.moveTo(x1, tBack); c.lineTo(x2, tMid); c.lineTo(x1, tFront); c.lineTo(x0, tMid); c.closePath(); c.fill();
+}
 
 // ==================== 音效 ====================
 let actx = null;
@@ -95,28 +124,48 @@ function sound(name) {
     case 'star': tone(660, 660, 0.08, 'sine', 0.12); setTimeout(() => tone(990, 990, 0.1, 'sine', 0.12), 90); break;
     case 'win': tone(523, 523, 0.1, 'sine', 0.12); setTimeout(() => tone(659, 659, 0.1, 'sine', 0.12), 110); setTimeout(() => tone(784, 784, 0.16, 'sine', 0.12), 220); break;
     case 'feed': tone(700, 500, 0.12, 'triangle', 0.1); break;
+    case 'select': tone(620, 840, 0.07, 'triangle', 0.09); break;
+    case 'remove': tone(320, 150, 0.12, 'square', 0.06); break;
+    case 'tick': tone(920, 920, 0.05, 'square', 0.05); break;
+    case 'timeup': tone(660, 660, 0.08, 'sine', 0.1); setTimeout(() => tone(880, 880, 0.1, 'sine', 0.1), 100); break;
+    case 'confirm': tone(520, 700, 0.08, 'sine', 0.09); break;
+    case 'chime': tone(784, 784, 0.1, 'sine', 0.12); setTimeout(() => tone(1046, 1046, 0.14, 'sine', 0.12), 110); break;
+    case 'buy': tone(700, 700, 0.07, 'sine', 0.1); setTimeout(() => tone(940, 940, 0.1, 'sine', 0.1), 90); break;
+    case 'chirp': tone(1500, 1900, 0.12, 'sine', 0.06); break;
   }
 }
 
 // ==================== 输入 ====================
-// 建造：点击画布放置建筑
-const COLS = 6, ROWS = 4;
-const CELL_W = 140, CELL_H = 110;
-const GRID_X = 40, GRID_Y = 160;
+// 建造：点击画布放置建筑（伪3D 等距网格，地面 45°）
+const ISO_COLS = 7, ISO_ROWS = 5;
+const ISO_CW = 100, ISO_CH = 50;
+const ISO_OX = W / 2, ISO_OY = 178;
+function isoCenter(r, c) {
+  return { x: ISO_OX + (c - r) * (ISO_CW / 2), y: ISO_OY + (r + c) * (ISO_CH / 2) };
+}
+function hitIsoCell(x, y) {
+  const u = (x - ISO_OX) / (ISO_CW / 2);
+  const v = (y - ISO_OY) / (ISO_CH / 2);
+  const r = Math.round((v - u) / 2);
+  const c = Math.round((v + u) / 2);
+  if (r < 0 || r >= ISO_ROWS || c < 0 || c >= ISO_COLS) return null;
+  const p = isoCenter(r, c);
+  const dx = Math.abs(x - p.x) / (ISO_CW / 2), dy = Math.abs(y - p.y) / (ISO_CH / 2);
+  return (dx + dy <= 1.05) ? { r, c } : null;
+}
 canvas.addEventListener('click', (e) => {
   if (screen !== 'build') return;
   const r = canvas.getBoundingClientRect();
   const x = (e.clientX - r.left) * (W / r.width);
   const y = (e.clientY - r.top) * (H / r.height);
-  const col = Math.floor((x - GRID_X) / CELL_W);
-  const row = Math.floor((y - GRID_Y) / CELL_H);
-  if (col >= 0 && col < COLS && row >= 0 && row < ROWS) {
+  const cell = hitIsoCell(x, y);
+  if (cell) {
     if (selectedBuilding) {
-      grid[row][col] = selectedBuilding;
+      grid[cell.r][cell.c] = selectedBuilding;
       sound('place');
-    } else if (grid[row][col]) {
-      grid[row][col] = null; // 无选中时点击已放置建筑 = 拆除
-      sound('ui');
+    } else if (grid[cell.r][cell.c]) {
+      grid[cell.r][cell.c] = null; // 无选中时点击已放置建筑 = 拆除
+      sound('remove');
     }
   }
 });
@@ -135,6 +184,7 @@ let buildRunning = false;
 let completeT = 0;          // 完成动画时间
 let firstDoneShown = false;
 let menuT = 0;
+let lastTickSec = -1;
 
 // ==================== 屏幕 ====================
 function showScreen(name) {
@@ -191,10 +241,11 @@ function startBuild(catId, sceneId) {
   curCat = catId;
   curScene = sceneId;
   grid = [];
-  for (let i = 0; i < ROWS; i++) grid.push(new Array(COLS).fill(null));
+  for (let i = 0; i < ISO_ROWS; i++) grid.push(new Array(ISO_COLS).fill(null));
   selectedBuilding = null;
   buildTime = BUILD_TIME_LIMIT;
   buildRunning = true;
+  lastTickSec = -1;
   renderPalette();
   updateBuildHUD();
   els.buildTip.textContent = '点击「居家」里的建筑，再点画面放置 · 再点一次可拆除';
@@ -212,13 +263,13 @@ function renderPalette() {
     item.className = 'palette-item' + (selectedBuilding === b.id ? ' selected' : '');
     const cv = document.createElement('canvas');
     cv.width = 144; cv.height = 104;
-    drawBuildingModel(cv.getContext('2d'), b, 72, 66, 110, 78, 0);
+    drawCubeBuilding(cv.getContext('2d'), b, 72, 84, 0);
     const nm = document.createElement('div');
     nm.className = 'p-name'; nm.textContent = b.name;
     item.appendChild(cv); item.appendChild(nm);
     item.addEventListener('click', () => {
       selectedBuilding = selectedBuilding === b.id ? null : b.id;
-      sound('ui');
+      sound(selectedBuilding ? 'select' : 'ui');
       renderPalette();
     });
     els.palette.appendChild(item);
@@ -233,6 +284,8 @@ function updateBuildHUD() {
 function openConfirm() {
   if (screen !== 'build') return;
   buildRunning = false;
+  lastTickSec = -1;
+  sound('confirm');
   showScreen('confirm');
 }
 
@@ -245,6 +298,7 @@ function startComplete() {
   if (save.year < 16) save.year++;
   persist();
   let msg = '第一次好了，你可以再玩一次！ +1⭐';
+  sound('chime');
   if (newYear === 1) msg += '\n🎓 解锁年份：做一年';
   else if (save.year >= 16) msg += '\n🏆 十六年全部完成！';
   else msg += '\n下一年：做' + YEAR_NAMES[Math.min(save.year, 15)];
@@ -279,7 +333,7 @@ function renderAdopt() {
       if (save.stars < 3) return;
       save.stars -= 3;
       save.adopted = true;
-      persist(); sound('win');
+      persist(); sound('buy'); sound('chime');
       renderAdopt(); updateStarDisplay();
     });
     els.adoptBody.appendChild(btn);
@@ -301,7 +355,7 @@ function renderAdopt() {
         if (save.stars < it.price) return;
         save.stars -= it.price;
         save.items.push(it.id);
-        persist(); sound('star');
+        persist(); sound('buy');
         renderAdopt(); updateStarDisplay();
       });
     }
@@ -321,7 +375,7 @@ function doFeed() {
   if (save.feedToday >= DAILY_FEED_LIMIT) return;
   save.feedToday++;
   persist();
-  sound('feed');
+  sound('feed'); sound('chirp');
   renderAdopt();
 }
 function doPlay() {
@@ -329,7 +383,7 @@ function doPlay() {
   if (save.playToday >= DAILY_PLAY_LIMIT) return;
   save.playToday++;
   persist();
-  sound('win');
+  sound('win'); sound('chirp');
   renderAdopt();
 }// ==================== 场景背景 ====================
 function drawScenePreview(c, cat, sc) {
@@ -365,42 +419,51 @@ function drawSceneBg(ctx2, cat, sc) {
     const cx = 130 + i * 300, cy = 70 + i * 30;
     ctx2.beginPath(); ctx2.ellipse(cx, cy, 55, 18, 0, 0, Math.PI * 2); ctx2.fill();
   }
-  // 远景小山
-  ctx2.fillStyle = 'rgba(90,150,90,0.35)';
-  ctx2.beginPath();
-  ctx2.moveTo(0, H * 0.62);
-  for (let x = 0; x <= W; x += 80) ctx2.lineTo(x, H * 0.62 - Math.sin(x * 0.01) * 40 - 10);
-  ctx2.lineTo(W, H * 0.62);
-  ctx2.closePath(); ctx2.fill();
-  // 地面
-  ctx2.fillStyle = bg.ground; ctx2.fillRect(0, H * 0.62, W, H * 0.38);
-  ctx2.fillStyle = bg.ground2; ctx2.fillRect(0, H * 0.86, W, H * 0.14);
-  // 场景装饰
+  // 等距地面（伪3D 45° 菱形地面）
+  drawIsoFloor(ctx2, sc);
+}
+function drawIsoFloor(c, sc) {
+  // 深绿基底，接地
+  c.fillStyle = '#5f9f42';
+  c.fillRect(0, ISO_OY - 30, W, H - (ISO_OY - 30));
+  // 场景装饰（画在菱形格下面一层）
   if (sc.id === 'lake') {
-    ctx2.fillStyle = 'rgba(90,170,230,0.8)';
-    ctx2.beginPath(); ctx2.ellipse(W / 2, H * 0.8, 300, 60, 0, 0, Math.PI * 2); ctx2.fill();
-    ctx2.strokeStyle = 'rgba(255,255,255,0.5)'; ctx2.lineWidth = 2;
-    ctx2.beginPath(); ctx2.moveTo(W / 2 - 120, H * 0.8); ctx2.lineTo(W / 2 - 60, H * 0.8); ctx2.stroke();
-  } else if (sc.id === 'mall') {
-    ctx2.fillStyle = 'rgba(120,150,200,0.5)';
-    ctx2.fillRect(W * 0.7, H * 0.45, 180, 120);
-    ctx2.fillStyle = '#3a5f8a'; ctx2.fillRect(W * 0.7, H * 0.42, 180, 10);
-  } else if (sc.id === 'kg' || sc.id === 'primary' || sc.id === 'middle') {
-    // 操场
-    ctx2.strokeStyle = 'rgba(255,255,255,0.6)'; ctx2.lineWidth = 4;
-    ctx2.beginPath(); ctx2.ellipse(W * 0.28, H * 0.78, 90, 26, 0, 0, Math.PI * 2); ctx2.stroke();
+    c.fillStyle = 'rgba(90,170,230,0.85)';
+    isoDiamond(c, W * 0.3, ISO_OY + 7 * (ISO_CH / 2), 130, 52);
+    c.fill();
+    c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(W * 0.3 - 40, ISO_OY + 7 * 25); c.lineTo(W * 0.3 + 20, ISO_OY + 7 * 25); c.stroke();
   } else if (sc.id === 'park') {
-    for (let i = 0; i < 4; i++) drawTree(ctx2, 90 + i * 120, H * 0.66, 0.6);
+    drawIsoTree(c, W * 0.15, ISO_OY + 8 * 25, 0.9);
+    drawIsoTree(c, W * 0.85, ISO_OY + 8 * 25, 0.8);
+  } else if (sc.id === 'mall' || sc.id === 'kg' || sc.id === 'primary' || sc.id === 'middle') {
+    c.fillStyle = 'rgba(255,255,255,0.5)';
+    c.beginPath(); c.arc(W * 0.16, 130, 24, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#ffd24a';
+    c.beginPath(); c.arc(W * 0.16, 130, 10, 0, Math.PI * 2); c.fill();
   }
-  // 地面网格（建造区）
-  ctx2.strokeStyle = 'rgba(255,255,255,0.18)';
-  ctx2.lineWidth = 1;
-  for (let r = 0; r <= ROWS; r++) {
-    ctx2.beginPath(); ctx2.moveTo(GRID_X, GRID_Y + r * CELL_H); ctx2.lineTo(GRID_X + COLS * CELL_W, GRID_Y + r * CELL_H); ctx2.stroke();
+  // 菱形格（棋盘明暗）
+  for (let r = 0; r < ISO_ROWS; r++) {
+    for (let ci = 0; ci < ISO_COLS; ci++) {
+      const p = isoCenter(r, ci);
+      c.fillStyle = (r + ci) % 2 ? '#8bd264' : '#93da70';
+      isoDiamond(c, p.x, p.y, ISO_CW / 2 - 1, ISO_CH / 2 - 1);
+      c.fill();
+      c.strokeStyle = 'rgba(40,90,40,0.25)';
+      c.lineWidth = 1;
+      isoDiamond(c, p.x, p.y, ISO_CW / 2 - 1, ISO_CH / 2 - 1);
+      c.stroke();
+    }
   }
-  for (let cIdx = 0; cIdx <= COLS; cIdx++) {
-    ctx2.beginPath(); ctx2.moveTo(GRID_X + cIdx * CELL_W, GRID_Y); ctx2.lineTo(GRID_X + cIdx * CELL_W, GRID_Y + ROWS * CELL_H); ctx2.stroke();
-  }
+}
+function drawIsoTree(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = '#6a4a2a'; c.fillRect(-5, -14, 10, 28);
+  c.fillStyle = '#4a9e3a';
+  isoDiamond(c, 0, -26, 24, 12); c.fill();
+  c.fillStyle = '#5fbf4a';
+  isoDiamond(c, 0, -30, 16, 8); c.fill();
+  c.restore();
 }
 function drawTree(c, x, y, s) {
   c.fillStyle = '#6a4a2a';
@@ -410,127 +473,31 @@ function drawTree(c, x, y, s) {
 }
 
 // ==================== 建筑模型 ====================
-function drawBuildingModel(c, b, x, y, w, h, t) {
-  c.save();
-  c.translate(x, y);
-  const s = Math.min(w / 110, h / 78);
-  c.scale(s, s);
-  switch (b.shape) {
-    case 'house': {
-      c.fillStyle = b.c2; c.fillRect(-42, -24, 84, 34);           // 墙
-      c.fillStyle = b.c; c.beginPath(); c.moveTo(-50, -24); c.lineTo(0, -48); c.lineTo(50, -24); c.closePath(); c.fill(); // 屋顶
-      c.fillStyle = '#7a4a22'; c.fillRect(-8, -2, 16, 22);         // 门
-      c.fillStyle = '#cfe8ff'; c.fillRect(-30, -16, 18, 14); c.fillRect(14, -16, 18, 14); // 窗
-      break;
-    }
-    case 'tall': {
-      c.fillStyle = b.c; c.fillRect(-34, -50, 68, 58);
-      c.fillStyle = b.c2; c.fillRect(-34, -54, 68, 8);
-      c.fillStyle = '#eaf4ff';
-      for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) c.fillRect(-26 + j * 18, -44 + i * 14, 11, 8);
-      break;
-    }
-    case 'cabin': {
-      c.fillStyle = '#7d5226'; c.fillRect(-42, -22, 84, 30);
-      c.strokeStyle = '#5a3a18'; c.lineWidth = 2;
-      for (let i = -30; i <= 30; i += 15) { c.beginPath(); c.moveTo(i, -22); c.lineTo(i, 8); c.stroke(); }
-      c.fillStyle = '#6a4a2a'; c.beginPath(); c.moveTo(-48, -22); c.lineTo(0, -46); c.lineTo(48, -22); c.closePath(); c.fill();
-      c.fillStyle = '#5a3a18'; c.fillRect(-7, -4, 14, 12);
-      break;
-    }
-    case 'tree': {
-      c.fillStyle = '#6a4a2a'; c.fillRect(-8, -14, 16, 26);
-      c.fillStyle = b.c;
-      c.beginPath(); c.arc(-16, -30, 20, 0, Math.PI * 2); c.arc(16, -30, 20, 0, Math.PI * 2); c.arc(0, -44, 22, 0, Math.PI * 2); c.fill();
-      c.fillStyle = b.c2;
-      c.beginPath(); c.arc(0, -40, 12, 0, Math.PI * 2); c.fill();
-      break;
-    }
-    case 'pond': {
-      c.fillStyle = b.c;
-      c.beginPath(); c.ellipse(0, 0, 46, 22, 0, 0, Math.PI * 2); c.fill();
-      c.strokeStyle = 'rgba(255,255,255,0.6)'; c.lineWidth = 2;
-      c.beginPath(); c.ellipse(-8, -4, 24, 10, 0.2, 0, Math.PI * 2); c.stroke();
-      break;
-    }
-    case 'flower': {
-      for (let i = 0; i < 5; i++) {
-        const a = i * Math.PI * 2 / 5;
-        c.fillStyle = i % 2 ? b.c : b.c2;
-        c.beginPath(); c.arc(Math.cos(a) * 16, Math.sin(a) * 10 - 6, 9, 0, Math.PI * 2); c.fill();
-      }
-      c.fillStyle = '#ffd24a'; c.beginPath(); c.arc(0, -6, 7, 0, Math.PI * 2); c.fill();
-      c.fillStyle = '#4a9e3a'; c.fillRect(-3, 4, 6, 14);
-      break;
-    }
-    case 'pavilion': {
-      c.fillStyle = '#a56a3a'; c.fillRect(-34, 4, 68, 6);         // 台
-      c.fillStyle = '#8a5a2a'; c.fillRect(-30, -26, 5, 30); c.fillRect(25, -26, 5, 30); // 柱
-      c.fillStyle = b.c; c.beginPath(); c.moveTo(-44, -26); c.lineTo(0, -52); c.lineTo(44, -26); c.closePath(); c.fill();
-      break;
-    }
-    case 'swing': {
-      c.fillStyle = b.c; c.lineWidth = 3;
-      c.beginPath(); c.moveTo(-26, -30); c.lineTo(-26, 8); c.moveTo(26, -30); c.lineTo(26, 8); c.stroke();
-      c.beginPath(); c.moveTo(-34, -30); c.lineTo(34, -30); c.stroke();
-      c.fillStyle = b.c2; c.fillRect(-24, 2, 14, 4); c.fillRect(10, 2, 14, 4);
-      c.strokeStyle = b.c; c.lineWidth = 1.5;
-      c.beginPath(); c.moveTo(-24, 6); c.lineTo(-19, -30); c.moveTo(-10, 6); c.lineTo(-15, -30); c.stroke();
-      c.beginPath(); c.moveTo(24, 6); c.lineTo(19, -30); c.moveTo(10, 6); c.lineTo(15, -30); c.stroke();
-      break;
-    }
-    case 'cafe': {
-      c.fillStyle = b.c2; c.fillRect(-40, -18, 80, 28);            // 店身
-      c.fillStyle = b.c; c.fillRect(-40, -34, 80, 16);             // 篷
-      c.fillStyle = '#fff'; c.fillRect(-28, -4, 56, 12);           // 窗
-      c.fillStyle = '#7a4a22'; c.fillRect(-6, 4, 12, 12);          // 门
-      break;
-    }
-    case 'school': {
-      c.fillStyle = b.c2; c.fillRect(-44, -30, 88, 42);
-      c.fillStyle = b.c; c.fillRect(-44, -40, 88, 12);
-      c.fillStyle = '#eaf4ff';
-      for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) c.fillRect(-34 + j * 24, -22 + i * 14, 16, 10);
-      c.fillStyle = '#ff5a5a'; c.fillRect(30, -52, 3, 14);         // 旗杆
-      c.fillStyle = '#ffd24a'; c.beginPath(); c.moveTo(33, -52); c.lineTo(46, -48); c.lineTo(33, -44); c.closePath(); c.fill();
-      break;
-    }
-    case 'library': {
-      c.fillStyle = b.c; c.fillRect(-40, -30, 80, 42);
-      c.fillStyle = b.c2; c.fillRect(-40, -40, 80, 12);
-      c.fillStyle = '#fff';
-      for (let i = 0; i < 3; i++) c.fillRect(-28 + i * 20, -20, 12, 16);
-      c.fillStyle = '#8a4a9a';
-      for (let i = 0; i < 3; i++) c.fillRect(-26 + i * 20, -16, 8, 9);
-      break;
-    }
-    case 'track': {
-      c.strokeStyle = b.c2; c.lineWidth = 8;
-      c.beginPath(); c.ellipse(0, 4, 42, 18, 0, 0, Math.PI * 2); c.stroke();
-      c.strokeStyle = '#fff'; c.lineWidth = 2;
-      c.beginPath(); c.ellipse(0, 4, 28, 10, 0, 0, Math.PI * 2); c.stroke();
-      break;
-    }
-    case 'art': {
-      c.fillStyle = b.c2; c.fillRect(-36, -28, 72, 40);
-      c.fillStyle = b.c; c.fillRect(-36, -38, 72, 12);
-      c.fillStyle = '#ffd24a'; c.fillRect(-26, -18, 18, 14);
-      c.fillStyle = '#7ce8ff'; c.fillRect(8, -18, 18, 14);
-      c.fillStyle = '#ff7ac8'; c.beginPath(); c.arc(-17, -11, 4, 0, Math.PI * 2); c.fill();
-      c.beginPath(); c.arc(17, -11, 4, 0, Math.PI * 2); c.fill();
-      break;
-    }
-  }
-  // 名字
+function drawCubeBuilding(c, b, cx, cy, t) {
+  const h = 44, w = 30, d = 13;
+  c.fillStyle = 'rgba(0,0,0,0.18)';
+  c.beginPath(); c.ellipse(cx, cy + 4, w + 6, d + 4, 0, 0, Math.PI * 2); c.fill();
+  isoBox(c, cx, cy, w, h, d, shade(b.c2, 1.12), shade(b.c, 0.92), shade(b.c, 0.7));
+  drawCubeEmblem(c, b, cx, cy - h, t);
   c.fillStyle = 'rgba(10,16,40,0.75)';
-  c.beginPath(); c.roundRect ? c.roundRect(-30, 14, 60, 14, 6) : c.rect(-30, 14, 60, 14); c.fill();
+  c.beginPath(); c.roundRect ? c.roundRect(cx - 30, cy + d + 3, 60, 13, 6) : c.rect(cx - 30, cy + d + 3, 60, 13); c.fill();
   c.fillStyle = '#fff';
   c.font = 'bold 10px "Microsoft YaHei", sans-serif';
   c.textAlign = 'center';
-  c.fillText(b.name, 0, 24);
+  c.fillText(b.name, cx, cy + d + 13);
+}
+const EMBLEM_MAP = {
+  house: '🏠', tall: '🏢', cabin: '🪵', tree: '🌳', pond: '🌊', flower: '🌸',
+  pavilion: '⛱️', swing: '🎠', cafe: '☕', school: '🏫', library: '📚', track: '🏃', art: '🎨'
+};
+function drawCubeEmblem(c, b, cx, topY, t) {
+  c.save();
+  c.font = '20px sans-serif';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText(EMBLEM_MAP[b.shape] || '⭐', cx, topY - 1);
   c.restore();
 }
-
 // ==================== 小鸟 / 小人 ====================
 function drawBird(c, x, y, t, scale, facing, flap) {
   c.save();
@@ -615,7 +582,9 @@ function easeOut(k) { return 1 - (1 - k) * (1 - k); }
 function update(dt, t) {
   if (screen === 'build' && buildRunning) {
     buildTime -= dt;
-    if (buildTime <= 0) { buildTime = 0; openConfirm(); }
+    const sec = Math.ceil(buildTime);
+    if (sec <= 5 && sec >= 1 && sec !== lastTickSec) { lastTickSec = sec; sound('tick'); }
+    if (buildTime <= 0) { buildTime = 0; lastTickSec = -1; sound('timeup'); openConfirm(); }
     if (Math.random() < 0.1) updateBuildHUD();
   } else if (screen === 'complete') {
     completeT += dt;
@@ -624,14 +593,12 @@ function update(dt, t) {
 }
 function drawSceneWithBuildings(c) {
   drawSceneBg(c, getCategory(curCat), getScene(curCat, curScene));
-  for (let r = 0; r < ROWS; r++) {
-    for (let col = 0; col < COLS; col++) {
-      if (grid[r][col]) {
-        const b = getBuilding(curCat, grid[r][col]);
-        drawBuildingModel(c, b,
-          GRID_X + col * CELL_W + CELL_W / 2,
-          GRID_Y + r * CELL_H + CELL_H / 2,
-          CELL_W, CELL_H, 0);
+  for (let r = 0; r < ISO_ROWS; r++) {
+    for (let ci = 0; ci < ISO_COLS; ci++) {
+      if (grid[r][ci]) {
+        const b = getBuilding(curCat, grid[r][ci]);
+        const p = isoCenter(r, ci);
+        drawCubeBuilding(c, b, p.x, p.y, 0);
       }
     }
   }
@@ -640,7 +607,8 @@ function drawCompleteScene(c) {
   c.clearRect(0, 0, 960, 640);
   drawSceneWithBuildings(c);
   const t = completeT;
-  const birdTarget = { x: W * 0.42, y: H * 0.4 };
+  const bp = isoCenter(1, 2);
+  const birdTarget = { x: bp.x, y: bp.y - 78 };
   let bx, by, bFlap;
   if (t < 1.3) {
     const k = clamp(t / 1.3, 0, 1);
@@ -654,7 +622,8 @@ function drawCompleteScene(c) {
 
   let pT = 1.3, pK = 0;
   if (t > pT) pK = clamp((t - pT) / 1.2, 0, 1);
-  const pTarget = { x: W * 0.58, y: H * 0.52 };
+  const pp = isoCenter(3, 4);
+  const pTarget = { x: pp.x, y: pp.y - 10 };
   const px = W + 60 - (W + 60 - pTarget.x) * easeOut(pK);
   drawPerson(c, px, pTarget.y, t, 1, '#ff8a3d', pK * 10);
 
@@ -662,7 +631,7 @@ function drawCompleteScene(c) {
     const colors = ['#ff5a8a', '#7ce8ff', '#ffd24a'];
     for (let i = 0; i < 3; i++) {
       const kx = ((t * 130 + i * 170) % (W + 220)) - 110;
-      const ky = H * 0.72 + Math.sin(t * 5 + i * 2) * 8;
+      const ky = ISO_OY + 9 * (ISO_CH / 2) + Math.sin(t * 5 + i * 2) * 6;
       drawKid(c, kx, ky, t, 0.6, colors[i]);
     }
   }
@@ -677,10 +646,16 @@ function draw(t) {
     drawSceneWithBuildings(ctx);
     // 选中的建筑跟随显示一个占位提示
     if (screen === 'build' && selectedBuilding) {
-      ctx.strokeStyle = 'rgba(255,210,74,0.8)';
-      ctx.lineWidth = 3;
-      ctx.setLineDash([8, 6]);
-      ctx.strokeRect(GRID_X, GRID_Y, COLS * CELL_W, ROWS * CELL_H);
+      ctx.strokeStyle = 'rgba(255,210,74,0.9)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 5]);
+      for (let r = 0; r < ISO_ROWS; r++) {
+        for (let ci = 0; ci < ISO_COLS; ci++) {
+          const p = isoCenter(r, ci);
+          isoDiamond(ctx, p.x, p.y, ISO_CW / 2 - 1, ISO_CH / 2 - 1);
+          ctx.stroke();
+        }
+      }
       ctx.setLineDash([]);
     }
   } else if (screen === 'complete') {
@@ -731,7 +706,7 @@ if (typeof window !== 'undefined' && window.__BBLD_DEBUG__) {
     get screen() { return screen; },
     get grid() { return grid; },
     get year() { return save.year; },
-    startComplete, doFeed, doPlay, addStars, openAdopt, startBuild, renderSceneSelect,
+    startComplete, doFeed, doPlay, addStars, openAdopt, startBuild, renderSceneSelect, draw,
     get selectedBuilding() { return selectedBuilding; }
   };
 }
