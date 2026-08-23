@@ -22,7 +22,7 @@ resizeCanvas();
 // ==================== 存档 ====================
 const SAVE_KEY = 'buildbird_save_v1';
 function defaultSave() {
-  return { stars: 0, year: 0, adopted: false, items: [], feedToday: 0, playToday: 0, lastDate: '' };
+  return { stars: 0, totalEarned: 0, year: 0, adopted: false, items: [], feedToday: 0, playToday: 0, lastDate: '' };
 }
 let save = loadSave();
 function loadSave() {
@@ -59,7 +59,9 @@ const els = {
   btnBuild: $('btn-build'), btnAdopt: $('btn-adopt'), btnCollection: $('btn-collection'),
   btnSceneBack: $('btn-scene-back'), btnDone: $('btn-done'),
   btnEdit: $('btn-edit'), btnConfirm: $('btn-confirm'), btnNext: $('btn-next'),
-  btnFeed: $('btn-feed'), btnPlay: $('btn-play'), btnAdoptBack: $('btn-adopt-back')
+  btnFeed: $('btn-feed'), btnPlay: $('btn-play'), btnAdoptBack: $('btn-adopt-back'),
+  collection: $('collection'), colTabs: $('col-tabs'), colGrid: $('col-grid'), colTip: $('col-tip'),
+  btnGallery: $('btn-gallery'), btnColBack: $('btn-col-back')
 };
 
 // ==================== 工具 ====================
@@ -68,6 +70,12 @@ const rand = (a, b) => a + Math.random() * (b - a);
 function getCategory(id) { return SCENE_CATEGORIES.find(c => c.id === id) || SCENE_CATEGORIES[0]; }
 function getScene(catId, sceneId) { const c = getCategory(catId); return c.scenes.find(s => s.id === sceneId) || c.scenes[0]; }
 function getBuilding(catId, bId) { const c = getCategory(catId); return c.buildings.find(b => b.id === bId) || c.buildings[0]; }
+function getBird(id) { return BIRD_COLLECTION.find(b => b.id === id) || BIRD_COLLECTION[0]; }
+function getPerson(id) { return PERSON_COLLECTION.find(p => p.id === id) || PERSON_COLLECTION[0]; }
+function unlockedBirds() { return BIRD_COLLECTION.filter(b => save.totalEarned >= b.unlock); }
+function unlockedPeople() { return PERSON_COLLECTION.filter(p => save.totalEarned >= p.unlock); }
+function randomUnlockedBird() { const u = unlockedBirds(); return u[Math.floor(Math.random() * u.length)] || BIRD_COLLECTION[0]; }
+function randomUnlockedPeople(n) { const u = unlockedPeople(); const arr = []; for (let i = 0; i < n; i++) arr.push(u[Math.floor(Math.random() * u.length)] || PERSON_COLLECTION[0]); return arr; }
 function shade(hex, f) {
   const n = parseInt(hex.slice(1), 16);
   const r = clamp(Math.round(((n >> 16) & 255) * f), 0, 255);
@@ -209,12 +217,17 @@ let completeT = 0;          // 完成动画时间
 let firstDoneShown = false;
 let menuT = 0;
 let lastTickSec = -1;
+let menuBird = BIRD_COLLECTION[0];
+let completeBird = BIRD_COLLECTION[0];
+let completeOwner = PERSON_COLLECTION[0];
+let completeKids = [PERSON_COLLECTION[0], PERSON_COLLECTION[1], PERSON_COLLECTION[1]];
 let dragState = null;   // 拖拽建筑 { b, sx, sy, x, y, cell, active }
 let suppressNextPaletteClick = false;
 
 // ==================== 屏幕 ====================
 function showScreen(name) {
   screen = name;
+  if (name === 'menu') menuBird = randomUnlockedBird();
   const set = (el, on) => { if (el) el.classList.toggle('hidden', !on); };
   set(els.menu, name === 'menu');
   set(els.sceneSelect, name === 'scene-select');
@@ -222,6 +235,7 @@ function showScreen(name) {
   set(els.confirm, name === 'confirm');
   set(els.complete, name === 'complete');
   set(els.adopt, name === 'adopt');
+  set(els.collection, name === 'collection');
 }
 function updateStarDisplay() {
   els.menuStars.textContent = save.stars;
@@ -326,6 +340,11 @@ function startComplete() {
   completeT = 0;
   // 奖励：+1 星，年份 +1（最多十六年）
   save.stars += 1;
+  save.totalEarned += 1;
+  completeBird = randomUnlockedBird();
+  const people = randomUnlockedPeople(4);
+  completeOwner = people[0];
+  completeKids = people.slice(1);
   const newYear = save.year + 1;
   if (save.year < 16) save.year++;
   persist();
@@ -337,6 +356,48 @@ function startComplete() {
   els.completeMsg.textContent = msg;
   updateStarDisplay();
   showScreen('complete');
+}
+
+// ==================== 图鉴（小鸟/人物） ====================
+function renderCollection(tab) {
+  tab = tab || 'bird';
+  els.colTabs.innerHTML = '';
+  for (const t of [['bird', '🐦 小鸟'], ['person', '🧑 人物']]) {
+    const tb = document.createElement('div');
+    tb.className = 'cat-tab' + (tab === t[0] ? ' active' : '');
+    tb.textContent = t[1];
+    tb.addEventListener('click', () => { sound('ui'); renderCollection(t[0]); });
+    els.colTabs.appendChild(tb);
+  }
+  els.colGrid.innerHTML = '';
+  const list = tab === 'bird' ? BIRD_COLLECTION : PERSON_COLLECTION;
+  for (const item of list) {
+    const card = document.createElement('div');
+    card.className = 'col-card' + (item.unlock <= save.totalEarned ? ' owned' : '');
+    const cv = document.createElement('canvas');
+    cv.width = 140; cv.height = 96;
+    const cc = cv.getContext('2d');
+    cc.clearRect(0, 0, 140, 96);
+    cc.fillStyle = 'rgba(255,255,255,0.05)';
+    cc.beginPath(); cc.arc(70, 46, 42, 0, Math.PI * 2); cc.fill();
+    if (item.unlock <= save.totalEarned) {
+      if (tab === 'bird') drawBird(cc, item, 70, 48, 0.6, 1, 1, 0);
+      else drawPerson(cc, 70, 50, 0, 1, item.color, 0);
+    } else {
+      cc.fillStyle = 'rgba(10,16,40,0.7)';
+      cc.font = '30px sans-serif';
+      cc.textAlign = 'center';
+      cc.fillText('🔒', 70, 52);
+    }
+    const nm = document.createElement('div');
+    nm.className = 'col-name'; nm.textContent = item.name;
+    const st = document.createElement('div');
+    st.className = 'col-status';
+    st.textContent = item.unlock <= save.totalEarned ? '✅ 已解锁' : '⭐' + item.unlock + ' 解锁';
+    card.appendChild(cv); card.appendChild(nm); card.appendChild(st);
+    els.colGrid.appendChild(card);
+  }
+  els.colTip.textContent = '完成建造获得星星，解锁更多' + (tab === 'bird' ? '小鸟' : '人物') + '！当前累计 ' + save.totalEarned + ' 颗';
 }
 
 // ==================== 领养小鸟 ====================
@@ -531,22 +592,22 @@ function drawCubeEmblem(c, b, cx, topY, t) {
   c.restore();
 }
 // ==================== 小鸟 / 小人 ====================
-function drawBird(c, x, y, t, scale, facing, flap) {
+function drawBird(c, bird, x, y, t, scale, facing, flap) {
+  const b = bird || BIRD_COLLECTION[0];
   c.save();
   c.translate(x, y);
   c.scale(scale * facing, scale);
-  c.fillStyle = '#4aa8ff';
+  c.fillStyle = b.body;
   c.beginPath(); c.ellipse(0, 0, 20, 16, 0, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#2f7fd0';
+  c.fillStyle = b.wing;
   c.beginPath(); c.ellipse(-10, 2, 12, 8, 0.3, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#fdf6e3';
+  c.fillStyle = b.belly;
   c.beginPath(); c.ellipse(2, 6, 12, 8, 0, 0, Math.PI * 2); c.fill();
   c.fillStyle = '#fff'; c.beginPath(); c.arc(8, -5, 5, 0, Math.PI * 2); c.fill();
   c.fillStyle = '#222'; c.beginPath(); c.arc(9.5, -5, 2.8, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#ffb347';
+  c.fillStyle = b.beak || '#ffb347';
   c.beginPath(); c.moveTo(15, 0); c.lineTo(27, 4); c.lineTo(15, 8); c.closePath(); c.fill();
-  // 翅膀扑扇
-  c.fillStyle = '#2f7fd0';
+  c.fillStyle = b.wing;
   c.save(); c.translate(-5, -3); c.rotate(Math.sin(flap) * 0.7);
   c.beginPath(); c.ellipse(-7, 2, 11, 7, 0.3, 0, Math.PI * 2); c.fill();
   c.restore();
@@ -593,7 +654,7 @@ function drawAdoptBird(c, t) {
   c.clearRect(0, 0, 440, 300);
   c.fillStyle = 'rgba(255,255,255,0.05)';
   c.beginPath(); c.arc(220, 150, 120, 0, Math.PI * 2); c.fill();
-  drawBird(c, 220, 160, t, 2.2, 1, t * 8);
+  drawBird(c, randomUnlockedBird(), 220, 160, t, 2.2, 1, t * 8);
   if (save.adopted && save.items.includes('hat')) {
     c.fillStyle = '#ff7ac8';
     c.beginPath(); c.arc(236, 120, 14, Math.PI, Math.PI * 2); c.fill();
@@ -650,21 +711,20 @@ function drawCompleteScene(c) {
     bx = birdTarget.x;
     by = birdTarget.y + Math.sin(t * 3) * 6;
   }
-  drawBird(c, bx, by, t, 1, 1, t * 9);
+  drawBird(c, completeBird, bx, by, t, 1, 1, t * 9);
 
   let pT = 1.3, pK = 0;
   if (t > pT) pK = clamp((t - pT) / 1.2, 0, 1);
   const pp = isoCenter(3, 4);
   const pTarget = { x: pp.x, y: pp.y - 10 };
   const px = W + 60 - (W + 60 - pTarget.x) * easeOut(pK);
-  drawPerson(c, px, pTarget.y, t, 1, '#ff8a3d', pK * 10);
+  drawPerson(c, px, pTarget.y, t, 1, completeOwner.color, pK * 10);
 
   if (t > 2.4) {
-    const colors = ['#ff5a8a', '#7ce8ff', '#ffd24a'];
     for (let i = 0; i < 3; i++) {
       const kx = ((t * 130 + i * 170) % (W + 220)) - 110;
       const ky = ISO_OY + 9 * (ISO_CH / 2) + Math.sin(t * 5 + i * 2) * 6;
-      drawKid(c, kx, ky, t, 0.6, colors[i]);
+      drawKid(c, kx, ky, t, 0.6, completeKids[i % completeKids.length].color);
     }
   }
   // 爱心
@@ -707,11 +767,11 @@ function draw(t) {
     drawCompleteScene(c);
   } else if (screen === 'menu') {
     drawSceneBg(ctx, getCategory('home'), getScene('home', 'tower'));
-    drawBird(ctx, W * 0.5 + Math.sin(t * 0.5) * 120, H * 0.3 + Math.sin(t * 0.8) * 20, t, 1, 1, t * 7);
+    drawBird(ctx, menuBird, W * 0.5 + Math.sin(t * 0.5) * 120, H * 0.3 + Math.sin(t * 0.8) * 20, t, 1, 1, t * 7);
   } else {
     // scene-select / adopt 等：显示一个简单的绿地背景
     drawSceneBg(ctx, getCategory('green'), getScene('green', 'park'));
-    drawBird(ctx, W * 0.3 + Math.sin(t * 0.4) * 80, H * 0.35, t, 1, 1, t * 7);
+    drawBird(ctx, menuBird, W * 0.3 + Math.sin(t * 0.4) * 80, H * 0.35, t, 1, 1, t * 7);
   }
 }
 
@@ -719,6 +779,8 @@ function draw(t) {
 function wire(el, fn) { if (el) el.addEventListener('click', () => { ensureAudio(); fn(); }); }
 wire(els.btnBuild, () => { sound('ui'); renderSceneSelect(); showScreen('scene-select'); });
 wire(els.btnAdopt, () => { sound('ui'); openAdopt(); });
+wire(els.btnGallery, () => { sound('ui'); renderCollection('bird'); showScreen('collection'); });
+wire(els.btnColBack, () => { sound('ui'); showScreen('menu'); updateStarDisplay(); });
 wire(els.btnCollection, () => { location.href = '../'; });
 wire(els.btnSceneBack, () => { sound('ui'); showScreen('menu'); updateStarDisplay(); });
 wire(els.btnDone, () => { sound('ui'); openConfirm(); });
@@ -750,8 +812,10 @@ if (typeof window !== 'undefined' && window.__BBLD_DEBUG__) {
     get screen() { return screen; },
     get grid() { return grid; },
     get year() { return save.year; },
-    startComplete, doFeed, doPlay, addStars, openAdopt, startBuild, renderSceneSelect, draw,
+    startComplete, doFeed, doPlay, addStars, openAdopt, startBuild, renderSceneSelect, draw, renderCollection,
+    unlockedBirds, unlockedPeople, randomUnlockedBird, randomUnlockedPeople,
     get selectedBuilding() { return selectedBuilding; }
+    ,get totalEarned() { return save.totalEarned; }
   };
 }
 })();

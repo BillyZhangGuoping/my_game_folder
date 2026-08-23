@@ -74,3 +74,30 @@ const BUILD_TIME_LIMIT = 180; // 3 分钟
 const ADOPT_UNLOCK_STARS = 10;
 const DAILY_FEED_LIMIT = 5;
 const DAILY_PLAY_LIMIT = 5;
+// ---- 小鸟图集（10 种，开局解锁前 2 种，累计星星越多解锁越多）----
+const BIRD_COLLECTION = [
+  { id: 'b1',  name: '蓝天雀', body: '#4aa8ff', belly: '#fdf6e3', wing: '#2f7fd0', beak: '#ffb347', unlock: 0 },
+  { id: 'b2',  name: '小黄鸟', body: '#ffd94a', belly: '#fff7d6', wing: '#e0a800', beak: '#ff8c42', unlock: 0 },
+  { id: 'b3',  name: '红冠鸟', body: '#ff6b6b', belly: '#ffe3e3', wing: '#d13a3a', beak: '#ffb347', unlock: 3 },
+  { id: 'b4',  name: '翡翠鸟', body: '#2fa86a', belly: '#eafff2', wing: '#1a7a4a', beak: '#ffb347', unlock: 6 },
+  { id: 'b5',  name: '紫罗兰', body: '#9b59ff', belly: '#eadcff', wing: '#6a2fd0', beak: '#ffb347', unlock: 10 },
+  { id: 'b6',  name: '橙火鸟', body: '#ff8a3d', belly: '#ffe3c2', wing: '#e05a1a', beak: '#ffd24a', unlock: 15 },
+  { id: 'b7',  name: '粉啾啾', body: '#ff7ac8', belly: '#ffe3f2', wing: '#e04a9a', beak: '#ffb347', unlock: 21 },
+  { id: 'b8',  name: '霜雪鸟', body: '#9fe8ff', belly: '#ffffff', wing: '#4ab8e0', beak: '#ffb347', unlock: 28 },
+  { id: 'b9',  name: '曜石鸟', body: '#3a3f66', belly: '#d0d8ff', wing: '#232a4d', beak: '#8fb0ff', unlock: 36 },
+  { id: 'b10', name: '金凤凰', body: '#ffd98a', belly: '#fff8e8', wing: '#e0a800', beak: '#ffffff', unlock: 45 }
+];
+
+// ---- 人物图集（10 种，规则同上）----
+const PERSON_COLLECTION = [
+  { id: 'p1',  name: '小红', color: '#ff5a8a', unlock: 0 },
+  { id: 'p2',  name: '小蓝', color: '#5a9fe8', unlock: 0 },
+  { id: 'p3',  name: '小绿', color: '#5ac06a', unlock: 3 },
+  { id: 'p4',  name: '小橙', color: '#ff8a3d', unlock: 6 },
+  { id: 'p5',  name: '小紫', color: '#9b59ff', unlock: 10 },
+  { id: 'p6',  name: '小粉', color: '#ff7ac8', unlock: 15 },
+  { id: 'p7',  name: '小黄', color: '#ffd94a', unlock: 21 },
+  { id: 'p8',  name: '小棕', color: '#b07a4a', unlock: 28 },
+  { id: 'p9',  name: '小青', color: '#2fb8b0', unlock: 36 },
+  { id: 'p10', name: '小金', color: '#ffc24b', unlock: 45 }
+];

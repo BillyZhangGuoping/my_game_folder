@@ -36,6 +36,7 @@
         <div class="menu-buttons">
           <button class="btn btn-primary" id="btn-build">🔨 开始建造</button>
           <button class="btn" id="btn-adopt">🐣 领养小鸟</button>
+          <button class="btn" id="btn-gallery">📚 图鉴（小鸟/人物）</button>
           <button class="btn btn-collection" id="btn-collection">🎮 返回游戏合集</button>
         </div>
         <p class="mini-tip" id="adopt-tip">⭐ 星星满 10 颗可解锁「领养小鸟」！</p>
@@ -81,6 +82,17 @@
       <div class="complete-msg" id="complete-msg"></div>
       <div class="complete-foot">
         <button class="btn btn-primary" id="btn-next">继续 ▶</button>
+      </div>
+    </div>
+
+    <!-- 图鉴（小鸟 / 人物） -->
+    <div id="collection" class="screen hidden">
+      <div class="panel">
+        <h2>📚 图鉴</h2>
+        <div class="cat-tabs" id="col-tabs"></div>
+        <div id="col-grid" class="col-grid"></div>
+        <p class="mini-tip" id="col-tip">完成建造获得星星，解锁更多小鸟和人物！</p>
+        <button class="btn btn-mini" id="btn-col-back">← 返回</button>
       </div>
     </div>
 
