@@ -56,7 +56,7 @@ const $ = id => document.getElementById(id);
 const els = {
   menu: $('menu'), menuStars: $('menu-stars'), menuYear: $('menu-year'), adoptTip: $('adopt-tip'),
   sceneSelect: $('scene-select'), catTabs: $('cat-tabs'), sceneGrid: $('scene-grid'),
-  build: $('build'), buildYear: $('build-year'), buildTimer: $('build-timer'), buildTip: $('build-tip'), buildSvg: $('build-svg'),
+  build: $('build'), buildYear: $('build-year'), buildTimer: $('build-timer'), buildTip: $('build-tip'), buildSvg: $('build-svg'), buildGesture: $('build-gesture'),
   paletteBar: $('palette-bar'), pbCat: $('pb-cat'), pbSel: $('pb-sel'),
   paletteDrawer: $('palette-drawer'), drawerBackdrop: $('drawer-backdrop'), drawerRows: $('drawer-rows'), btnDrawerClose: $('btn-drawer-close'),
   confirm: $('confirm'),
@@ -167,30 +167,89 @@ function hitIsoCell(x, y) {
   const dx = Math.abs(x - p.x) / (ISO_CW / 2), dy = Math.abs(y - p.y) / (ISO_CH / 2);
   return (dx + dy <= 1.05) ? { r, c } : null;
 }
-canvas.addEventListener('click', (e) => {
-  if (screen !== 'build') return;
-  const r = canvas.getBoundingClientRect();
-  const x = (e.clientX - r.left) * (W / r.width);
-  const y = (e.clientY - r.top) * (H / r.height);
-  const cell = hitIsoCell(x, y);
-  if (cell) {
-    if (selectedBuilding) {
-      grid[cell.r][cell.c] = selectedBuilding;
-      sound('place');
-      renderBuildSVG();
-      placedCount++;
-      if (placedCount === 1) openConfirm();
-    } else if (grid[cell.r][cell.c]) {
-      grid[cell.r][cell.c] = null; // 无选中时点击已放置建筑 = 拆除
-      sound('remove');
-      renderBuildSVG();
+// 建造手势层：单指点击=放置，双指=捏合缩放，单指拖动=平移（放大后）
+const gestureEl = els.buildGesture;
+if (gestureEl) {
+  gestureEl.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    const p = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY };
+    zoomP.set(e.pointerId, p);
+    pinchStartDist = zoomP.size >= 2 ? pinchDist2() : 0;
+    if (gestureEl.setPointerCapture) { try { gestureEl.setPointerCapture(e.pointerId); } catch (err) {} }
+  });
+  gestureEl.addEventListener('pointermove', (e) => {
+    const p = zoomP.get(e.pointerId);
+    if (!p) return;
+    const prev = { x: p.x, y: p.y };
+    p.x = e.clientX; p.y = e.clientY;
+    if (zoomP.size >= 2) {
+      const d = pinchDist2();
+      if (pinchStartDist > 4) {
+        const scale = pinchStartDist / d;
+        const r = gestureEl.getBoundingClientRect();
+        const mid = { x: (p.x + prev.x) / 2, y: (p.y + prev.y) / 2 };
+        const lm = toCanvas(mid.x, mid.y);
+        vw.w = clamp(vw.w * scale, MIN_VW_W, W);
+        vw.h = vw.w * (H / W);
+        const fx = (mid.x - r.left) / r.width, fy = (mid.y - r.top) / r.height;
+        vw.x = lm.x - fx * vw.w;
+        vw.y = lm.y - fy * vw.h;
+        vw.x = clamp(vw.x, 0, W - vw.w);
+        vw.y = clamp(vw.y, 0, H - vw.h);
+        applyViewBox();
+      }
+      pinchStartDist = d;
+    } else if (zoomP.size === 1 && vw.w < W - 0.5) {
+      const r = gestureEl.getBoundingClientRect();
+      vw.x -= (e.clientX - prev.x) * (vw.w / r.width);
+      vw.y -= (e.clientY - prev.y) * (vw.h / r.height);
+      vw.x = clamp(vw.x, 0, W - vw.w);
+      vw.y = clamp(vw.y, 0, H - vw.h);
+      applyViewBox();
     }
-  }
-});
+  });
+  gestureEl.addEventListener('pointerup', (e) => {
+    const p = zoomP.get(e.pointerId);
+    if (!p) return;
+    const moved = Math.hypot(e.clientX - p.sx, e.clientY - p.sy);
+    zoomP.delete(e.pointerId);
+    pinchStartDist = zoomP.size >= 2 ? pinchDist2() : 0;
+    if (moved < 8 && zoomP.size === 0) {
+      const lp = toCanvas(e.clientX, e.clientY);
+      const cell = hitIsoCell(lp.x, lp.y);
+      if (cell) placeAtCell(cell);
+    }
+  });
+  gestureEl.addEventListener('pointercancel', (e) => { zoomP.delete(e.pointerId); pinchStartDist = zoomP.size >= 2 ? pinchDist2() : 0; });
+}
 function toCanvas(cx, cy) {
   const r = canvas.getBoundingClientRect();
-  return { x: (cx - r.left) * (W / r.width), y: (cy - r.top) * (H / r.height) };
+  return { x: vw.x + (cx - r.left) / r.width * vw.w, y: vw.y + (cy - r.top) / r.height * vw.h };
 }
+function placeAtCell(cell) {
+  if (screen !== 'build') return;
+  if (selectedBuilding) {
+    grid[cell.r][cell.c] = selectedBuilding;
+    sound('place');
+    renderBuildSVG();
+    placedCount++;
+    if (placedCount === 1) openConfirm();
+  } else if (grid[cell.r][cell.c]) {
+    grid[cell.r][cell.c] = null;
+    sound('remove');
+    renderBuildSVG();
+  }
+}
+function applyViewBox() {
+  if (els.buildSvg) els.buildSvg.setAttribute('viewBox', vw.x.toFixed(1) + ' ' + vw.y.toFixed(1) + ' ' + vw.w.toFixed(1) + ' ' + vw.h.toFixed(1));
+}
+function resetView() {
+  vw = { x: 0, y: 0, w: W, h: H };
+  zoomP.clear();
+  pinchStartDist = 0;
+  applyViewBox();
+}
+function pinchDist2() { const a = [...zoomP.values()]; return a.length >= 2 ? Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) : 0; }
 // 拖拽放置：从「居家」按住建筑拖到地面
 window.addEventListener('pointermove', (e) => {
   if (!dragState) return;
@@ -213,7 +272,6 @@ window.addEventListener('pointerup', (e) => {
       placedCount++;
       if (placedCount === 1) openConfirm();
     }
-    updateGhostSVG();
     closeDrawer();
   } else {
     // 点击选择建筑
@@ -224,6 +282,7 @@ window.addEventListener('pointerup', (e) => {
     updatePaletteBar();
   }
   dragState = null;
+  updateGhostSVG(); // 拖拽结束清空幽灵（修复重影）
 });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 window.addEventListener('pointerdown', () => ensureAudio(), { once: true });
@@ -248,6 +307,10 @@ let completeKids = [PERSON_COLLECTION[0], PERSON_COLLECTION[1], PERSON_COLLECTIO
 let dragState = null;   // 拖拽建筑 { b, sx, sy, x, y, cell, active }
 let placedCount = 0;    // 已放置数量（首个放置后跳到完成确认）
 let completionRewarded = false; // 完成奖励是否已发放（继续添加后再完成不重复发）
+let vw = { x: 0, y: 0, w: W, h: H };        // 建造场景 viewBox（双指缩放/平移）
+const zoomP = new Map();
+let pinchStartDist = 0;
+const MIN_VW_W = 260;
 let suppressNextPaletteClick = false;
 
 // ==================== 屏幕 ====================
@@ -263,6 +326,7 @@ function showScreen(name) {
   set(els.adopt, name === 'adopt');
   set(els.collection, name === 'collection');
   if (els.buildSvg) els.buildSvg.classList.toggle('hidden', !(name === 'build' || name === 'confirm'));
+  if (els.buildGesture) els.buildGesture.classList.toggle('hidden', !(name === 'build' || name === 'confirm'));
 }
 function updateStarDisplay() {
   els.menuStars.textContent = save.stars;
@@ -311,6 +375,7 @@ function startBuild(groundId) {
   lastTickSec = -1;
   placedCount = 0;
   completionRewarded = false;
+  resetView();
   renderPalette();
   closeDrawer();
   renderBuildSVG();

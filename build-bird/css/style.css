@@ -200,3 +200,7 @@ h2 { font-size:24px; letter-spacing:2px; margin-bottom:10px; }
 .anim-ripple { animation:bb-ripple 1.3s infinite; transform-origin:0 0; }
 .anim-walk { animation:bb-walk 3.2s infinite; }
 .anim-spark { animation:bb-blink 1.2s infinite; }
+/* ============ 建造手势层（双指缩放 / 拖动 / 点击放置） ============ */
+#build-gesture { position:absolute; inset:0; z-index:5; touch-action:none; -webkit-user-select:none; user-select:none; }
+#build { pointer-events:none; }
+#build .palette-bar, #build #btn-done, #build #palette-drawer, #build #drawer-backdrop, #build #btn-drawer-close { pointer-events:auto; }
