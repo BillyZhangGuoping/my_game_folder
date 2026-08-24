@@ -57,8 +57,8 @@ const els = {
   menu: $('menu'), menuStars: $('menu-stars'), menuYear: $('menu-year'), adoptTip: $('adopt-tip'),
   sceneSelect: $('scene-select'), catTabs: $('cat-tabs'), sceneGrid: $('scene-grid'),
   build: $('build'), buildYear: $('build-year'), buildTimer: $('build-timer'), buildTip: $('build-tip'), buildSvg: $('build-svg'), buildGesture: $('build-gesture'),
-  paletteBar: $('palette-bar'), pbCat: $('pb-cat'), pbSel: $('pb-sel'),
-  paletteDrawer: $('palette-drawer'), drawerBackdrop: $('drawer-backdrop'), drawerRows: $('drawer-rows'), btnDrawerClose: $('btn-drawer-close'),
+  catBtn: $('cat-btn'), pbCat: $('pb-cat'), pbSel: $('pb-sel'),
+  paletteDrawer: $('palette-drawer'), drawerBackdrop: $('drawer-backdrop'), catList: $('cat-list'), stripItems: $('strip-items'), btnDrawerClose: $('btn-drawer-close'), delBtn: $('del-btn'),
   confirm: $('confirm'),
   complete: $('complete'), completeCanvas: $('complete-canvas'), completeMsg: $('complete-msg'),
   adopt: $('adopt'), adoptBody: $('adopt-body'), dailyTip: $('daily-tip'),
@@ -228,17 +228,10 @@ function toCanvas(cx, cy) {
 }
 function placeAtCell(cell) {
   if (screen !== 'build') return;
-  if (selectedBuilding) {
-    grid[cell.r][cell.c] = selectedBuilding;
-    sound('place');
-    renderBuildSVG();
-    spawnBuildingFX(cell.r, cell.c);
-    placedCount++;
-    if (placedCount === 1) { buildRunning = false; lastTickSec = -1; setTimeout(openConfirm, 1400); }
-  } else if (grid[cell.r][cell.c]) {
-    grid[cell.r][cell.c] = null;
-    sound('remove');
-    renderBuildSVG();
+  if (grid[cell.r][cell.c]) {
+    setDelTarget(cell);
+  } else {
+    hideDelButton();
   }
 }
 function applyViewBox() {
@@ -273,15 +266,11 @@ window.addEventListener('pointerup', (e) => {
       spawnBuildingFX(dragState.cell.r, dragState.cell.c);
       placedCount++;
       if (placedCount === 1) { buildRunning = false; lastTickSec = -1; setTimeout(openConfirm, 1400); }
+      hideDelButton();
     }
     closeDrawer();
   } else {
-    // 点击选择建筑
-    selectedBuilding = dragState.b;
-    curBCat = getBuilding(dragState.b).cat;
-    sound('select');
-    closeDrawer();
-    updatePaletteBar();
+    // 拖动放置：轻点横条建筑不选中，只支持按住拖到地面放置
   }
   dragState = null;
   updateGhostSVG(); // 拖拽结束清空幽灵（修复重影）
@@ -296,6 +285,7 @@ let curGround = 'grass';
 let curBCat = 'house';
 let grid = [];
 let selectedBuilding = null;
+let delTarget = null;      // 点击画布建筑后选中的待删除格
 let buildTime = 0;          // 剩余秒
 let buildRunning = false;
 let completeT = 0;          // 完成动画时间
@@ -380,58 +370,71 @@ function startBuild(groundId) {
   completionRewarded = false;
   spawnFX = [];
   resetView();
-  renderPalette();
+  hideDelButton();
+  renderStrip();
+  updatePaletteBar();
   closeDrawer();
   renderBuildSVG();
   updateBuildHUD();
-  els.buildTip.textContent = '点下方「选择建筑」，按住可拖到地面放置，或点选后点地面';
+  els.buildTip.textContent = '从下方横条按住建筑，拖到地面放置；点已放好的建筑可删除';
   showScreen('build');
 }
-function renderPalette() {
-  updatePaletteBar();
-  els.drawerRows.innerHTML = '';
+function renderCatList() {
+  if (!els.catList) return;
+  els.catList.innerHTML = '';
   for (const cat of BUILDING_CATEGORIES) {
-    const row = document.createElement('div');
-    row.className = 'drawer-row';
-    const catLabel = document.createElement('div');
-    catLabel.className = 'dr-cat';
-    catLabel.textContent = cat.name;
-    row.appendChild(catLabel);
-    const items = document.createElement('div');
-    items.className = 'dr-items';
-    for (const b of cat.buildings) {
-      const it = document.createElement('div');
-      it.className = 'dr-item';
-      const cv = document.createElement('canvas');
-      cv.width = 288; cv.height = 208;
-      drawPlacedBuilding(cv.getContext('2d'), b, 144, 168, 0);
-      const nm = document.createElement('span');
-      nm.className = 'dr-name'; nm.textContent = b.name;
-      it.appendChild(cv); it.appendChild(nm);
-      it.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        dragState = { b: b.id, sx: e.clientX, sy: e.clientY, x: 0, y: 0, cell: null, active: false };
-        if (it.setPointerCapture) { try { it.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } }
-      });
-      items.appendChild(it);
-    }
-    row.appendChild(items);
-    els.drawerRows.appendChild(row);
+    const opt = document.createElement('div');
+    opt.className = 'cat-opt' + (cat.id === curBCat ? ' active' : '');
+    const nm = document.createElement('div');
+    nm.className = 'co-name';
+    const icon = cat.id === 'house' ? '🏠' : (cat.id === 'school' ? '🏫' : (cat.id === 'shop' ? '🛍️' : '🌳'));
+    nm.textContent = icon + ' ' + cat.name;
+    const dc = document.createElement('div');
+    dc.className = 'co-desc';
+    dc.textContent = cat.buildings.length + ' 种建筑 · 按住可拖到地面';
+    opt.appendChild(nm); opt.appendChild(dc);
+    opt.addEventListener('click', () => { sound('ui'); selectCategory(cat.id); });
+    els.catList.appendChild(opt);
+  }
+}
+function selectCategory(catId) {
+  curBCat = catId;
+  hideDelButton();
+  renderStrip();
+  updatePaletteBar();
+  closeDrawer();
+}
+function renderStrip() {
+  if (!els.stripItems) return;
+  els.stripItems.innerHTML = '';
+  const cat = getBCat(curBCat);
+  for (const b of cat.buildings) {
+    const it = document.createElement('div');
+    it.className = 'strip-item';
+    const cv = document.createElement('canvas');
+    cv.width = 288; cv.height = 208;
+    drawPlacedBuilding(cv.getContext('2d'), b, 144, 168, 0);
+    const nm = document.createElement('span');
+    nm.className = 'p-name'; nm.textContent = b.name;
+    it.appendChild(cv); it.appendChild(nm);
+    it.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      hideDelButton();
+      dragState = { b: b.id, sx: e.clientX, sy: e.clientY, x: 0, y: 0, cell: null, active: false };
+      if (it.setPointerCapture) { try { it.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } }
+    });
+    els.stripItems.appendChild(it);
   }
 }
 function updatePaletteBar() {
-  if (!els.pbSel) return;
-  if (selectedBuilding) {
-    const b = getBuilding(selectedBuilding);
-    const catName = b.cat === 'house' ? '🏠 民居' : (b.cat === 'school' ? '🏫 学校' : (b.cat === 'shop' ? '🛍️ 商店' : '🌳 公园'));
-    els.pbCat.textContent = catName;
-    els.pbSel.textContent = '已选：' + b.name + ' · 点地面/拖到地面';
-  } else {
-    els.pbCat.textContent = '🏗 建筑';
-    els.pbSel.textContent = '▾ 点击选择建筑';
-  }
+  if (!els.pbCat || !els.pbSel) return;
+  const cat = getBCat(curBCat);
+  const icon = cat.id === 'house' ? '🏠' : (cat.id === 'school' ? '🏫' : (cat.id === 'shop' ? '🛍️' : '🌳'));
+  els.pbCat.textContent = icon + ' ' + cat.name;
+  els.pbSel.textContent = '换类型 ▾';
 }
 function toggleDrawer() {
+  renderCatList();
   const open = els.paletteDrawer.classList.contains('hidden');
   els.paletteDrawer.classList.toggle('hidden', !open);
   els.drawerBackdrop.classList.toggle('hidden', !open);
@@ -439,6 +442,41 @@ function toggleDrawer() {
 function closeDrawer() {
   if (els.paletteDrawer) { els.paletteDrawer.classList.add('hidden'); }
   if (els.drawerBackdrop) { els.drawerBackdrop.classList.add('hidden'); }
+}
+// ==================== 建筑删除 ====================
+function setDelTarget(cell) {
+  delTarget = { r: cell.r, c: cell.c };
+  renderBuildSVG();
+  updateDelButton();
+}
+function hideDelButton() {
+  delTarget = null;
+  if (els.delBtn) els.delBtn.classList.add('hidden');
+}
+function updateDelButton() {
+  const btn = els.delBtn;
+  if (!btn) return;
+  if (!delTarget) { btn.classList.add('hidden'); return; }
+  const svg = els.buildSvg;
+  if (!svg) return;
+  const p = isoCenter(delTarget.r, delTarget.c);
+  const vb = (svg.getAttribute('viewBox') || '0 0 960 640').split(/\s+/).map(Number);
+  const rect = svg.getBoundingClientRect();
+  const x = rect.left + (p.x - vb[0]) / vb[2] * rect.width;
+  const y = rect.top + (p.y - vb[1]) / vb[3] * rect.height;
+  btn.style.left = x + 'px';
+  btn.style.top = y + 'px';
+  btn.classList.remove('hidden');
+}
+function deleteDelTarget() {
+  if (!delTarget) return;
+  const r = delTarget.r, c = delTarget.c;
+  if (grid[r] && grid[r][c]) {
+    grid[r][c] = null;
+    sound('remove');
+    renderBuildSVG();
+  }
+  hideDelButton();
 }
 function updateBuildHUD() {
   const yIdx = Math.min(save.year, 15);
@@ -450,6 +488,7 @@ function openConfirm() {
   if (screen !== 'build') return;
   buildRunning = false;
   lastTickSec = -1;
+  hideDelButton();
   sound('confirm');
   showScreen('confirm');
 }
@@ -458,6 +497,7 @@ function openConfirm() {
 function startComplete() {
   completeT = 0;
   spawnFX = [];
+  hideDelButton();
   const isReward = !completionRewarded;
   let newYear = save.year;
   if (isReward) {
@@ -740,6 +780,10 @@ function renderBuildSVG() {
   }
   h += '<g id="ghost-g"></g>';
   h += '<g id="fx-g"></g>';
+  if (delTarget && grid[delTarget.r] && grid[delTarget.r][delTarget.c]) {
+    const p = isoCenter(delTarget.r, delTarget.c);
+    h += '<path d="M ' + p.x + ',' + (p.y - ISO_CH / 2) + ' L ' + (p.x + ISO_CW / 2) + ',' + p.y + ' L ' + p.x + ',' + (p.y + ISO_CH / 2) + ' L ' + (p.x - ISO_CW / 2) + ',' + p.y + ' Z" fill="rgba(255,80,80,0.12)" stroke="rgba(255,80,80,0.95)" stroke-width="2.5" stroke-dasharray="7 5"/>';
+  }
   svg.innerHTML = h;
 }
 function updateGhostSVG() {
@@ -1174,6 +1218,7 @@ function update(dt, t) {
     completeT += dt;
   }
   if ((screen === 'build' || screen === 'confirm') && spawnFX.length) updateSpawnFX(t);
+  if (screen === 'build' && delTarget) updateDelButton();
   menuT += dt;
 }
 function drawSceneWithBuildings(c, t) {
@@ -1274,16 +1319,17 @@ function wire(el, fn) { if (el) el.addEventListener('click', () => { ensureAudio
 wire(els.btnBuild, () => { sound('ui'); renderGroundSelect(); showScreen('scene-select'); });
 wire(els.btnAdopt, () => { sound('ui'); openAdopt(); });
 wire(els.btnGallery, () => { sound('ui'); renderCollection('bird'); showScreen('collection'); });
-wire(els.paletteBar, () => { sound('ui'); toggleDrawer(); });
+wire(els.catBtn, () => { sound('ui'); toggleDrawer(); });
+wire(els.delBtn, () => { ensureAudio(); deleteDelTarget(); });
 wire(els.btnDrawerClose, () => { sound('ui'); closeDrawer(); });
 wire(els.drawerBackdrop, () => { sound('ui'); closeDrawer(); });
 wire(els.btnColBack, () => { sound('ui'); showScreen('menu'); updateStarDisplay(); });
 wire(els.btnCollection, () => { location.href = '../'; });
 wire(els.btnSceneBack, () => { sound('ui'); showScreen('menu'); updateStarDisplay(); });
 wire(els.btnDone, () => { sound('ui'); openConfirm(); });
-wire(els.btnEdit, () => { sound('ui'); buildRunning = true; showScreen('build'); });
+wire(els.btnEdit, () => { sound('ui'); buildRunning = true; hideDelButton(); showScreen('build'); });
 wire(els.btnConfirm, () => { sound('ui'); sound('win'); startComplete(); });
-wire(els.btnAddMore, () => { sound('ui'); buildTime = BUILD_TIME_LIMIT; buildRunning = true; lastTickSec = -1; showScreen('build'); renderBuildSVG(); });
+wire(els.btnAddMore, () => { sound('ui'); buildTime = BUILD_TIME_LIMIT; buildRunning = true; lastTickSec = -1; hideDelButton(); showScreen('build'); renderBuildSVG(); });
 wire(els.btnNext, () => { sound('ui'); showScreen('menu'); updateStarDisplay(); });
 wire(els.btnFeed, () => doFeed());
 wire(els.btnPlay, () => doPlay());
@@ -1316,6 +1362,7 @@ if (typeof window !== 'undefined' && window.__BBLD_DEBUG__) {
     unlockedBirds, unlockedPeople, randomUnlockedBird, randomUnlockedPeople,
     get selectedBuilding() { return selectedBuilding; },
     get spawnFX() { return spawnFX; },
+    get delTarget() { return delTarget; },
     updateSpawnFX
     ,get totalEarned() { return save.totalEarned; }
   };

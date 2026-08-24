@@ -60,22 +60,24 @@
       <div class="build-hud">
         <span class="pill" id="build-year">做 一年</span>
         <span class="pill" id="build-timer">⏱ 3:00</span>
-        <span class="pill pill-warn" id="build-tip">点击建筑，再点画面放置</span>
+        <span class="pill pill-warn" id="build-tip">按住横条建筑拖到地面放置</span>
       </div>
       <div class="build-foot">
         <button class="btn btn-mini" id="btn-done">完成</button>
-        <div class="palette-bar" id="palette-bar">
-          <span class="pb-cat" id="pb-cat">🏗 建筑</span>
-          <span class="pb-sel" id="pb-sel">▾ 点击选择建筑</span>
+        <div class="cat-btn" id="cat-btn">
+          <span class="pb-cat" id="pb-cat">🏠 民居</span>
+          <span class="pb-sel" id="pb-sel">换类型 ▾</span>
         </div>
+        <div class="strip-items" id="strip-items"></div>
       </div>
+      <button class="del-btn hidden" id="del-btn">🗑 删除</button>
       <div id="drawer-backdrop" class="hidden"></div>
       <div id="palette-drawer" class="hidden">
         <div class="drawer-head">
-          <span>🏗 选择建筑（按住可拖到地面）</span>
+          <span>第一步：选择建筑类型</span>
           <button class="btn btn-mini" id="btn-drawer-close">✕</button>
         </div>
-        <div id="drawer-rows"></div>
+        <div id="cat-list" class="cat-list"></div>
       </div>
     </div>
 
