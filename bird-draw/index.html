@@ -125,24 +125,72 @@
       </div>
     </div>
 
-    <!-- 领养 / 宠物园 -->
+    <!-- 领养 / 宠物园主页面 -->
     <div id="adopt" class="screen hidden">
       <div class="panel adopt-panel">
         <h2 id="adopt-title">🐣 领养小鸟</h2>
         <div id="adopt-body"></div>
+        <div class="daily-row">
+          <button class="btn daily-btn" id="btn-feed">🍗 投喂小鸟</button>
+          <button class="btn daily-btn" id="btn-play">🎾 陪小鸟玩</button>
+        </div>
+        <div id="daily-tip" class="mini-tip"></div>
+        <div class="feature-grid">
+          <button class="btn feature-btn" id="btn-hunt">🎣 捕猎小鸟</button>
+          <button class="btn feature-btn" id="btn-clothes">👗 服装店</button>
+          <button class="btn feature-btn" id="btn-items">🧰 道具商店</button>
+          <button class="btn feature-btn" id="btn-sick">🏥 小鸟受伤</button>
+        </div>
+        <div class="pet-type-title">🦜 小鸟品种（⭐8 解锁）</div>
+        <div id="pet-types" class="pet-types"></div>
         <div class="pet-row">
           <div class="pet-pebble" id="pebble">🪨</div>
           <div class="pet-hearts" id="pet-hearts">❤ 0</div>
         </div>
-<div class="adopt-btns">
-          <button class="btn" id="btn-feed">🍗 投喂</button>
-          <button class="btn" id="btn-play">🎾 玩玩</button>
-        </div>
-        <div class="pet-type-title">🦜 小鸟品种（⭐8 解锁）</div>
-        <div id="pet-types" class="pet-types"></div>
-        <div id="daily-tip" class="mini-tip"></div>
-        <div id="pet-items" class="adopt-items"></div>
         <button class="btn btn-mini" id="btn-adopt-back">← 返回</button>
+      </div>
+    </div>
+
+    <!-- 捕猎小鸟（丛林抓鸟赚星星） -->
+    <div id="hunt" class="screen hidden">
+      <div class="draw-hud">
+        <button class="btn btn-mini" id="btn-hunt-back">← 返回</button>
+        <span class="pill" id="hunt-timer">⏱ 30</span>
+        <span class="pill" id="hunt-count">🕸 抓了 0</span>
+        <span class="pill" id="hunt-stars">⭐ 0</span>
+      </div>
+      <div class="canvas-wrap hunt-wrap">
+        <canvas id="hunt-canvas" width="640" height="480"></canvas>
+      </div>
+      <div class="hunt-tip" id="hunt-tip">🕸 点小鸟用网抓住它！每抓一只 +1⭐</div>
+    </div>
+
+    <!-- 服装店 -->
+    <div id="clothes" class="screen hidden">
+      <div class="panel">
+        <h2>👗 服装店</h2>
+        <p class="subtitle">每件 8⭐，给小鸟打造专属造型</p>
+        <div id="outfit-grid" class="shop-grid"></div>
+        <button class="btn btn-mini" id="btn-clothes-back">← 返回</button>
+      </div>
+    </div>
+
+    <!-- 道具商店 -->
+    <div id="items" class="screen hidden">
+      <div class="panel">
+        <h2>🧰 道具商店</h2>
+        <p class="subtitle">每件 5⭐，点亮小鸟的幸福生活</p>
+        <div id="shop-grid" class="shop-grid"></div>
+        <button class="btn btn-mini" id="btn-items-back">← 返回</button>
+      </div>
+    </div>
+
+    <!-- 治病牌 -->
+    <div id="sick" class="screen hidden">
+      <div class="panel small">
+        <h2>🏥 小鸟受伤</h2>
+        <div id="sick-body"></div>
+        <button class="btn btn-mini" id="btn-sick-back">← 返回</button>
       </div>
     </div>
 

@@ -195,3 +195,38 @@ h2 { font-size:24px; letter-spacing:2px; margin-bottom:10px; }
 }
 .pet-type.owned { color:#4ae0a0; border-color:rgba(74,224,160,.5); }
 .pet-type.active { color:#ffd24a; border-color:#ffd24a; background:rgba(255,210,74,.18); }
+
+/* ============ 领养：每日任务 + 功能入口 ============ */
+.daily-row { display:flex; gap:8px; margin-top:8px; }
+.daily-row .btn { margin:0; font-size:14px; }
+.feature-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+.feature-btn { font-size:14px; margin:0; padding:10px 8px; }
+
+/* ============ 服装店 / 道具商店 ============ */
+.shop-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0; }
+.shop-card {
+  background:linear-gradient(170deg,rgba(48,66,130,.9),rgba(20,30,70,.9));
+  border:2px solid rgba(120,160,255,.3); border-radius:13px; padding:12px 8px;
+  text-align:center; cursor:pointer; transition:transform .1s, border-color .1s;
+}
+.shop-card:active { transform:scale(.96); }
+.shop-card.owned { border-color:#4ae0a0; }
+.shop-card.active { border-color:#ffd24a; box-shadow:0 0 0 2px rgba(255,210,74,.5); }
+.sc-icon { font-size:34px; }
+.sc-name { font-size:13px; font-weight:800; margin-top:4px; }
+.sc-desc { font-size:11px; color:#9db4e8; margin-top:2px; }
+.sc-state { font-size:12px; color:#ffd24a; margin-top:4px; font-weight:700; }
+.shop-card.owned .sc-state { color:#4ae0a0; }
+
+/* ============ 捕猎小鸟 ============ */
+.hunt-wrap { margin-top:64px; }
+#hunt-canvas {
+  border:3px solid rgba(255,255,255,.3); border-radius:14px;
+  box-shadow:0 10px 30px rgba(0,0,0,.45);
+  touch-action:none; -webkit-user-select:none; user-select:none;
+}
+.hunt-tip { text-align:center; font-size:13px; color:#cfe0ff; padding-bottom:12px; }
+
+/* ============ 治病牌 ============ */
+#sick-body .adopt-body-canvas { width:220px; height:140px; }
+.sick-emoji { font-size:40px; }
