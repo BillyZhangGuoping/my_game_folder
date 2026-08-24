@@ -127,6 +127,43 @@
       </div>
     </div>
 
+    <!-- 游乐园 · 转转乐 -->
+    <div id="amuse" class="screen hidden">
+      <div class="panel small">
+        <h2>🎡 游乐园 · 转转乐</h2>
+        <canvas id="wheel-canvas" width="360" height="360"></canvas>
+        <p class="subtitle" id="wheel-msg">点「转」转一转，赢星星和爱心！</p>
+        <div class="daily-row">
+          <button class="btn" id="btn-wheel-spin">🌀 转</button>
+          <button class="btn" id="btn-wheel-stop" disabled>⏹ 停</button>
+        </div>
+        <button class="btn btn-mini" id="btn-amuse-back">← 返回公园</button>
+      </div>
+    </div>
+
+    <!-- 池塘 · 钓鱼 -->
+    <div id="pond" class="screen hidden">
+      <div class="draw-hud">
+        <button class="btn btn-mini" id="btn-pond-back">← 返回公园</button>
+        <span class="pill" id="pond-timer">⏱ 20</span>
+        <span class="pill" id="pond-count">🐟 钓了 0</span>
+        <span class="pill" id="pond-stars">⭐ 0</span>
+      </div>
+      <div class="canvas-wrap hunt-wrap">
+        <canvas id="pond-canvas" width="640" height="480"></canvas>
+      </div>
+      <div class="hunt-tip">🐟 点鱼把它钓上来！每钓一条 +1⭐</div>
+    </div>
+
+    <!-- 图书馆 · 小鸟图鉴 -->
+    <div id="library" class="screen hidden">
+      <div class="panel">
+        <h2>📚 图书馆 · 小鸟图鉴</h2>
+        <div id="library-body"></div>
+        <button class="btn btn-mini" id="btn-library-back">← 返回公园</button>
+      </div>
+    </div>
+
   </div>
 </div>
 <div id="toast" class="toast hidden"></div>

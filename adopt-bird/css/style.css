@@ -150,3 +150,13 @@ h2 { font-size:24px; letter-spacing:2px; margin-bottom:10px; }
 }
 .park-under { padding-bottom:12px; text-align:center; }
 .park-hint { font-size:11px; color:#9db4e8; margin-top:8px; line-height:1.5; }
+
+/* ============ 游乐园·转转乐 ============ */
+#wheel-canvas { display:block; margin:0 auto; border-radius:50%; background:#fff; box-shadow:0 8px 24px rgba(0,0,0,.4); touch-action:none; }
+/* ============ 图书馆·图鉴 ============ */
+.lib-row { display:flex; justify-content:space-between; background:rgba(40,60,130,.5); border:2px solid rgba(120,160,255,.3); border-radius:10px; padding:8px 12px; margin:6px 0; font-size:13px; font-weight:700; }
+.lib-row .lr-k { color:#9db4e8; }
+.lib-row .lr-v { color:#ffd24a; }
+.lib-own { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:8px 0; }
+.lib-chip { background:rgba(40,60,130,.55); border:2px solid rgba(120,160,255,.35); border-radius:999px; padding:5px 10px; font-size:13px; font-weight:700; }
+.lib-chip.miss { opacity:.45; filter:grayscale(.8); }

@@ -71,6 +71,9 @@ const els = {
   clothes: $('clothes'), outfitGrid: $('outfit-grid'),
   items: $('items'), shopGrid: $('shop-grid'),
   sick: $('sick'), sickBody: $('sick-body'),
+  amuse: $('amuse'), wheelCanvas: $('wheel-canvas'), wheelMsg: $('wheel-msg'), btnWheelSpin: $('btn-wheel-spin'), btnWheelStop: $('btn-wheel-stop'), btnAmuseBack: $('btn-amuse-back'),
+  pond: $('pond'), pondCanvas: $('pond-canvas'), pondTimer: $('pond-timer'), pondCount: $('pond-count'), pondStars: $('pond-stars'), btnPondBack: $('btn-pond-back'),
+  library: $('library'), libraryBody: $('library-body'), btnLibraryBack: $('btn-library-back'),
   btnEnter: $('btn-enter'), btnCollection: $('btn-collection'),
   btnParkBack: $('btn-park-back'), btnFeedBack: $('btn-feed-back'),
   btnHuntBack: $('btn-hunt-back'), btnClothesBack: $('btn-clothes-back'), btnItemsBack: $('btn-items-back'), btnSickBack: $('btn-sick-back'),
@@ -133,6 +136,9 @@ function showScreen(name) {
   set(els.clothes, name === 'clothes');
   set(els.items, name === 'items');
   set(els.sick, name === 'sick');
+  set(els.amuse, name === 'amuse');
+  set(els.pond, name === 'pond');
+  set(els.library, name === 'library');
   if (name === 'menu') updateStarDisplay();
 }
 
@@ -143,12 +149,15 @@ function updateStarDisplay() {
 
 // ==================== 小鸟公园（主页面） ====================
 const parkSpots = [
-  { id:'feed',    label:'喂养', icon:'🍗', x:160, y:360, roof:'#ffd24a', radius:72 },
-  { id:'hunt',    label:'捕捉', icon:'🌳', x:800, y:360, roof:'#8fdc72', radius:72 },
-  { id:'clothes', label:'换装', icon:'👗', x:780, y:215, roof:'#ff8ac8', radius:72 },
-  { id:'items',   label:'道具', icon:'🧰', x:180, y:215, roof:'#5ab8f0', radius:72 },
-  { id:'sick',    label:'治疗', icon:'🏥', x:480, y:105, roof:'#ff6b6b', radius:72 },
-  { id:'adopt',   label:'领养', icon:'🐣', x:480, y:420, roof:'#ffb347', radius:84 }
+  { id:'library', label:'图鉴',   icon:'📚', x:150, y:150, roof:'#c08a5a', radius:62, smoke:true },
+  { id:'sick',    label:'治疗',   icon:'🏥', x:480, y:105, roof:'#ff6b6b', radius:62, smoke:true },
+  { id:'amuse',   label:'游乐园', icon:'🎡', x:810, y:150, roof:'#ff9a6a', radius:62 },
+  { id:'items',   label:'道具',   icon:'🧰', x:150, y:320, roof:'#5ab8f0', radius:62 },
+  { id:'hunt',    label:'捕捉',   icon:'🌳', x:480, y:250, roof:'#8fdc72', radius:62 },
+  { id:'clothes', label:'换装',   icon:'👗', x:810, y:320, roof:'#ff8ac8', radius:62 },
+  { id:'feed',    label:'喂养',   icon:'🍗', x:240, y:480, roof:'#ffd24a', radius:62, smoke:true },
+  { id:'pond',    label:'池塘',   icon:'🐟', x:720, y:480, roof:'#4ab8e8', radius:62 },
+  { id:'adopt',   label:'领养',   icon:'🐣', x:480, y:430, roof:'#ffb347', radius:74 }
 ];
 function fitParkCanvas() {
   const cv = els.parkCanvas;
@@ -177,26 +186,47 @@ function renderPark() {
   els.pebble.textContent = save.pebbleDone ? '🦄' : '🪨';
   els.pebble.classList.toggle('done', !!save.pebbleDone);
 }
-function drawParkHouse(c, x, y, roof, icon, label, badge) {
+function drawParkHouse(c, spot, t, doorOpen) {
+  const x = spot.x, y = spot.y, roof = spot.roof, icon = spot.icon, label = spot.label;
   c.save();
+  // 烟囱 + 冒烟动画
+  if (spot.smoke) {
+    c.fillStyle = '#8a5a2a';
+    c.fillRect(x + 22, y - 50, 10, 18);
+    for (let i = 0; i < 3; i++) {
+      const ph = (t * 0.5 + i / 3) % 1;
+      const sy = y - 50 - ph * 42;
+      c.globalAlpha = (1 - ph) * 0.5;
+      c.fillStyle = '#e8e8e8';
+      c.beginPath(); c.arc(x + 27, sy, 4 + ph * 8, 0, Math.PI * 2); c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+  // 房子
   c.fillStyle = '#fdf6e3';
   c.strokeStyle = '#6a4a2a'; c.lineWidth = 3;
-  c.beginPath(); c.roundRect ? c.roundRect(x - 36, y - 28, 72, 50, 6) : c.rect(x - 36, y - 28, 72, 50); c.fill(); c.stroke();
+  c.beginPath(); c.roundRect ? c.roundRect(x - 34, y - 26, 68, 48, 6) : c.rect(x - 34, y - 26, 68, 48); c.fill(); c.stroke();
   c.fillStyle = roof;
-  c.beginPath(); c.moveTo(x - 44, y - 28); c.lineTo(x, y - 62); c.lineTo(x + 44, y - 28); c.closePath(); c.fill(); c.stroke();
-  c.fillStyle = '#8a5a2a';
-  c.beginPath(); c.arc(x, y + 2, 10, 0, Math.PI * 2); c.fill();
-  c.font = '26px sans-serif'; c.textAlign = 'center';
-  c.fillText(icon, x, y - 6);
-  c.fillStyle = '#5a3a1a';
-  c.beginPath(); c.roundRect ? c.roundRect(x - 38, y + 26, 76, 22, 5) : c.rect(x - 38, y + 26, 76, 22); c.fill();
-  c.fillStyle = '#fff';
-  c.font = 'bold 14px "Microsoft YaHei", sans-serif';
-  c.fillText(label, x, y + 42);
-  if (badge) {
-    c.font = '15px sans-serif';
-    c.fillText(badge, x + 26, y - 34);
+  c.beginPath(); c.moveTo(x - 42, y - 26); c.lineTo(x, y - 58); c.lineTo(x + 42, y - 26); c.closePath(); c.fill(); c.stroke();
+  // 门（开门动画）
+  if (doorOpen) {
+    c.save();
+    c.translate(x, y + 2);
+    c.rotate(0.65);
+    c.fillStyle = '#8a5a2a';
+    c.beginPath(); c.ellipse(0, 0, 11, 16, 0, 0, Math.PI * 2); c.fill();
+    c.restore();
+  } else {
+    c.fillStyle = '#8a5a2a';
+    c.beginPath(); c.arc(x, y + 2, 10, 0, Math.PI * 2); c.fill();
   }
+  c.font = '24px sans-serif'; c.textAlign = 'center';
+  c.fillText(icon, x, y - 8);
+  c.fillStyle = '#5a3a1a';
+  c.beginPath(); c.roundRect ? c.roundRect(x - 36, y + 26, 72, 20, 5) : c.rect(x - 36, y + 26, 72, 20); c.fill();
+  c.fillStyle = '#fff';
+  c.font = 'bold 13px "Microsoft YaHei", sans-serif';
+  c.fillText(label, x, y + 40);
   c.restore();
 }
 function drawPark(t) {
@@ -230,22 +260,69 @@ function drawPark(t) {
     c.fillStyle = '#4a9e3a'; c.beginPath(); c.arc(tx, ty - 26 * ts, 20 * ts, 0, Math.PI * 2); c.fill();
     c.fillStyle = '#5fbf4a'; c.beginPath(); c.arc(tx + 8 * ts, ty - 32 * ts, 13 * ts, 0, Math.PI * 2); c.fill();
   }
-  // 小屋们
-  drawParkHouse(c, parkSpots[0].x, parkSpots[0].y, parkSpots[0].roof, parkSpots[0].icon, parkSpots[0].label);
-  drawParkHouse(c, parkSpots[1].x, parkSpots[1].y, parkSpots[1].roof, parkSpots[1].icon, parkSpots[1].label);
-  drawParkHouse(c, parkSpots[2].x, parkSpots[2].y, parkSpots[2].roof, parkSpots[2].icon, parkSpots[2].label);
-  drawParkHouse(c, parkSpots[3].x, parkSpots[3].y, parkSpots[3].roof, parkSpots[3].icon, parkSpots[3].label);
-  drawParkHouse(c, parkSpots[4].x, parkSpots[4].y, parkSpots[4].roof, parkSpots[4].icon, parkSpots[4].label, save.sick ? '🤒' : '');
-  // 中间：领养屋或宠物
-  if (save.adopted) {
-    drawParkHouse(c, 480, 420, '#ffb347', '🏠', '家');
-    drawPet(c, 480, 385, t, 1.25);
-  } else {
-    drawParkHouse(c, 480, 420, '#ffb347', '🐣', '领养', save.totalEarned >= ADOPT_UNLOCK_STARS ? '✨' : '');
+  // 小屋们（含冒烟/开门动画）
+  const doorOpen = doorAnim && (t - doorAnim.t0) < 0.5;
+  for (const s of parkSpots) {
+    if (s.id === 'adopt') continue;
+    const dOpen = doorOpen && doorAnim.id === s.id;
+    drawParkHouse(c, s, t, dOpen);
   }
+  // 中间：领养屋或宠物
+  const adoptSpot = parkSpots[parkSpots.length - 1];
+  if (save.adopted) {
+    drawParkHouse(c, adoptSpot, t, doorOpen && doorAnim.id === 'adopt');
+    let hy = 380;
+    if (petHopT && t - petHopT < 1) hy -= Math.abs(Math.sin((t - petHopT) * 10)) * 14;
+    drawPet(c, 480, hy, t, 1.25);
+    if (petBubble && t - petBubble.t0 < 2.4) {
+      const bx = 480, by = 300;
+      c.fillStyle = '#fff';
+      c.beginPath(); c.roundRect ? c.roundRect(bx - 105, by - 22, 210, 38, 14) : c.rect(bx - 105, by - 22, 210, 38); c.fill();
+      c.strokeStyle = '#e0a800'; c.lineWidth = 2; c.stroke();
+      c.fillStyle = '#5a3a1a';
+      c.font = 'bold 16px "Microsoft YaHei", sans-serif'; c.textAlign = 'center';
+      c.fillText(petBubble.text, bx, by + 5);
+    }
+  } else {
+    drawParkHouse(c, adoptSpot, t, doorOpen && doorAnim.id === 'adopt');
+  }
+  // 互动粒子
+  for (const p of parkParticles) {
+    const k = clamp((t - p.t0) / 0.9, 0, 1);
+    if (k >= 1) continue;
+    c.globalAlpha = 1 - k;
+    c.font = '20px sans-serif'; c.textAlign = 'center';
+    c.fillText(p.icon, p.x, p.y - k * 42);
+  }
+  c.globalAlpha = 1;
   // 花朵
   c.font = '18px sans-serif';
   c.fillText('🌸', 300, 430); c.fillText('🌷', 640, 470); c.fillText('🌼', 720, 445);
+}
+// 公园互动：爱心粒子 + 气泡
+function parkHappy(text) {
+  const nowS = performance.now() / 1000;
+  for (let i = 0; i < 7; i++) {
+    parkParticles.push({ x: 480 + rand(-45, 45), y: 400 + rand(-30, 10), icon: i % 2 ? '❤' : '✨', t0: nowS });
+  }
+  petBubble = { text: text || '啾啾！', t0: nowS };
+  petHopT = nowS;
+}
+function interactPet() {
+  const lines = ['啾啾！好喜欢你~', '今天也要开心哦！', '陪我玩嘛！', '有点饿啦~', '摸摸我～'];
+  parkHappy(lines[Math.floor(Math.random() * lines.length)]);
+  sound('chirp');
+}
+function gotoSpot(id) {
+  if (id === 'feed') openFeed();
+  else if (id === 'hunt') startHunt();
+  else if (id === 'clothes') openClothes();
+  else if (id === 'items') openItems();
+  else if (id === 'sick') openSick();
+  else if (id === 'amuse') openAmuse();
+  else if (id === 'pond') openPond();
+  else if (id === 'library') openLibrary();
+  else if (id === 'adopt') openAdoptDialog();
 }
 els.parkCanvas.addEventListener('pointerdown', (e) => {
   if (screen !== 'park') return;
@@ -254,19 +331,22 @@ els.parkCanvas.addEventListener('pointerdown', (e) => {
   const rect = cv.getBoundingClientRect();
   const lx = (e.clientX - rect.left) * 960 / rect.width;
   const ly = (e.clientY - rect.top) * 640 / rect.height;
+  const nowS = performance.now() / 1000;
   for (const s of parkSpots) {
     if (s.id === 'adopt' && save.adopted) continue;
     const dx = lx - s.x, dy = ly - s.y;
     if (dx * dx + dy * dy < s.radius * s.radius) {
       sound('ui');
-      if (s.id === 'feed') openFeed();
-      else if (s.id === 'hunt') startHunt();
-      else if (s.id === 'clothes') { if (save.adopted) openClothes(); else toast('先领养一只小鸟哦'); }
-      else if (s.id === 'items') { if (save.adopted) openItems(); else toast('先领养一只小鸟哦'); }
-      else if (s.id === 'sick') { if (save.adopted) openSick(); else toast('先领养一只小鸟哦'); }
-      else if (s.id === 'adopt') openAdoptDialog();
+      if ((s.id === 'clothes' || s.id === 'items' || s.id === 'sick') && !save.adopted) { toast('先领养一只小鸟哦'); return; }
+      doorAnim = { id: s.id, t0: nowS };
+      setTimeout(() => { doorAnim = null; gotoSpot(s.id); }, 320);
       return;
     }
+  }
+  // 点中心的小鸟互动
+  if (save.adopted) {
+    const dx = lx - 480, dy = ly - 430;
+    if (dx * dx + dy * dy < 75 * 75) { interactPet(); return; }
   }
 });
 
@@ -365,6 +445,7 @@ function doFeed() {
   renderFeedBody();
   updatePetButtons();
   renderPark();
+  parkHappy(remain > 0 ? '好吃！再来一口~' : '吃饱啦！好满足~');
 }
 function doPlay() {
   resetDailyIfNeeded();
@@ -378,6 +459,7 @@ function doPlay() {
   renderFeedBody();
   updatePetButtons();
   renderPark();
+  parkHappy(remain > 0 ? '哈哈真好玩！' : '玩得超开心！');
 }
 
 // ==================== 宠物绘制 ====================
@@ -531,14 +613,231 @@ function renderSick() {
     save.hearts += 1;
     persist(); sound('win'); sound('chime');
     toast('治好啦！小鸟又精神了 +1❤');
+    parkHappy('治好啦！我又精神啦！');
     renderPark();
     showScreen('park');
   });
   els.sickBody.appendChild(btn);
 }
 
+// ==================== 游乐园·转转乐 ====================
+const WHEEL_SECTORS = [
+  { label:'⭐1', type:'star', n:1, color:'#ff8a5a' },
+  { label:'❤1', type:'heart', n:1, color:'#ff7ac8' },
+  { label:'⭐2', type:'star', n:2, color:'#ffd24a' },
+  { label:'❤1', type:'heart', n:1, color:'#ff7ac8' },
+  { label:'⭐1', type:'star', n:1, color:'#ff8a5a' },
+  { label:'❤2', type:'heart', n:2, color:'#ff5a8a' },
+  { label:'⭐3', type:'star', n:3, color:'#ffb347' },
+  { label:'❤1', type:'heart', n:1, color:'#ff7ac8' }
+];
+function openAmuse() {
+  if (!save.adopted) { toast('先领养一只小鸟哦'); return; }
+  wheelAngle = 0; wheelSpinning = false; wheelStop = 0;
+  els.wheelMsg.textContent = '点「转」转一转，赢星星和爱心！';
+  els.btnWheelSpin.disabled = false;
+  els.btnWheelStop.disabled = true;
+  drawWheel();
+  showScreen('amuse');
+}
+function drawWheel() {
+  const cv = els.wheelCanvas;
+  if (!cv) return;
+  const c = cv.getContext('2d');
+  const w = cv.width, h = cv.height, cx = w / 2, cy = h / 2, r = w / 2 - 10;
+  c.clearRect(0, 0, w, h);
+  const n = WHEEL_SECTORS.length, seg = Math.PI * 2 / n;
+  for (let i = 0; i < n; i++) {
+    c.beginPath(); c.moveTo(cx, cy);
+    c.arc(cx, cy, r, wheelAngle + i * seg, wheelAngle + (i + 1) * seg);
+    c.closePath();
+    c.fillStyle = WHEEL_SECTORS[i].color; c.fill();
+    c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke();
+    c.save(); c.translate(cx, cy); c.rotate(wheelAngle + i * seg + seg / 2);
+    c.fillStyle = '#5a3a1a'; c.font = 'bold 16px sans-serif'; c.textAlign = 'center';
+    c.fillText(WHEEL_SECTORS[i].label, r * 0.72, 6);
+    c.restore();
+  }
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(cx, cy, 18, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = '#e0a800'; c.lineWidth = 3; c.stroke();
+  c.fillStyle = '#e03a3a';
+  c.beginPath(); c.moveTo(cx, cy - r - 14); c.lineTo(cx - 9, cy - r + 4); c.lineTo(cx + 9, cy - r + 4); c.closePath(); c.fill();
+}
+function startSpin() {
+  if (wheelSpinning) return;
+  wheelSpinning = true;
+  wheelStop = wheelAngle;
+  wheelSpinT = performance.now() / 1000;
+  wheelSpinDur = rand(2.5, 4);
+  wheelSpeed = rand(6, 9);
+  els.btnWheelSpin.disabled = true;
+  els.btnWheelStop.disabled = false;
+  els.wheelMsg.textContent = '转起来啦！点「停」停下~';
+  sound('ui');
+}
+function stopWheel() {
+  if (!wheelSpinning) return;
+  wheelSpinning = false;
+  const n = WHEEL_SECTORS.length, seg = Math.PI * 2 / n;
+  const ptr = -Math.PI / 2;
+  let rel = (ptr - wheelAngle) % (Math.PI * 2);
+  if (rel < 0) rel += Math.PI * 2;
+  const sec = WHEEL_SECTORS[Math.floor(rel / seg) % n];
+  if (sec.type === 'star') { save.stars += sec.n; save.totalEarned += sec.n; toast('🎉 获得 ⭐' + sec.n + '！'); }
+  else { save.hearts += sec.n; toast('💖 获得 ❤' + sec.n + '！'); }
+  persist(); updateStarDisplay(); renderPark(); sound('chime');
+  els.btnWheelSpin.disabled = false;
+  els.btnWheelStop.disabled = true;
+  els.wheelMsg.textContent = '再来一次！点「转」';
+}
+
+// ==================== 池塘·钓鱼 ====================
+function openPond() {
+  pondFishes = [];
+  pondTime = 20;
+  pondCaught = 0;
+  pondRunning = true;
+  const cv = els.pondCanvas;
+  const dpr = Math.max(2, Math.min(3, window.devicePixelRatio || 1));
+  const maxW = window.innerWidth * 0.96, maxH = window.innerHeight * 0.68;
+  cv.width = Math.min(1000, Math.round(maxW * dpr));
+  cv.height = Math.min(680, Math.round(maxH * dpr));
+  cv.style.width = (cv.width / dpr) + 'px';
+  cv.style.height = (cv.height / dpr) + 'px';
+  for (let i = 0; i < 6; i++) spawnPondFish(true);
+  updatePondHUD();
+  showScreen('pond');
+}
+function spawnPondFish(initial) {
+  const w = els.pondCanvas.width, h = els.pondCanvas.height;
+  const dir = Math.random() < 0.5 ? 1 : -1;
+  pondFishes.push({
+    x: initial ? rand(40, w - 40) : (dir > 0 ? -30 : w + 30),
+    y: rand(h * 0.3, h * 0.75),
+    r: 22,
+    vx: dir * rand(40, 90) * (w / 700),
+    phase: Math.random() * Math.PI * 2,
+    amp: rand(8, 18),
+    hue: Math.floor(rand(0, 360)),
+    wob: rand(1, 2.5)
+  });
+  if (pondFishes.length > 12) pondFishes.splice(0, pondFishes.length - 12);
+}
+function updatePondHUD() {
+  if (!els.pondTimer) return;
+  els.pondTimer.textContent = '⏱ ' + Math.max(0, Math.ceil(pondTime));
+  els.pondCount.textContent = '🐟 钓了 ' + pondCaught;
+  els.pondStars.textContent = '⭐ ' + save.stars;
+}
+function finishPond() {
+  pondRunning = false;
+  if (pondCaught > 0) sound('chime');
+  toast('🐟 钓鱼结束！钓到 ' + pondCaught + ' 条 · +' + pondCaught + '⭐');
+  renderPark();
+  showScreen('park');
+}
+function drawPond(t) {
+  const cv = els.pondCanvas;
+  if (!cv) return;
+  const c = cv.getContext('2d');
+  const w = cv.width, h = cv.height;
+  const g = c.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#7ec8ff'); g.addColorStop(0.35, '#cdeeff'); g.addColorStop(0.42, '#bfe8a0'); g.addColorStop(1, '#8fdc72');
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+  c.fillStyle = '#6fbf5a'; c.fillRect(0, h * 0.42, w, h * 0.58);
+  const pg = c.createLinearGradient(0, h * 0.5, 0, h);
+  pg.addColorStop(0, '#5ab8f0'); pg.addColorStop(1, '#2f6fa0');
+  c.fillStyle = pg;
+  c.beginPath(); c.ellipse(w * 0.5, h * 0.68, w * 0.42, h * 0.24, 0, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,0.6)'; c.lineWidth = 2;
+  c.beginPath(); c.ellipse(w * 0.45, h * 0.63, w * 0.2, h * 0.08, 0.1, 0, Math.PI * 2); c.stroke();
+  for (const f of pondFishes) {
+    c.save();
+    c.translate(f.x, f.y);
+    c.fillStyle = 'hsl(' + f.hue + ',72%,58%)';
+    c.beginPath(); c.ellipse(0, 0, 20, 13, 0, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.moveTo(-18, 0); c.lineTo(-30, -8); c.lineTo(-30, 8); c.closePath(); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(7, -4, 4, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#222'; c.beginPath(); c.arc(8, -4, 2, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+}
+els.pondCanvas.addEventListener('pointerdown', (e) => {
+  if (screen !== 'pond' || !pondRunning) return;
+  e.preventDefault();
+  const cv = els.pondCanvas;
+  const rect = cv.getBoundingClientRect();
+  const x = (e.clientX - rect.left) * cv.width / rect.width;
+  const y = (e.clientY - rect.top) * cv.height / rect.height;
+  for (let i = pondFishes.length - 1; i >= 0; i--) {
+    const f = pondFishes[i];
+    const dx = x - f.x, dy = y - f.y;
+    if (dx * dx + dy * dy < (f.r + 10) * (f.r + 10)) {
+      pondFishes.splice(i, 1);
+      pondCaught++;
+      save.stars++;
+      save.totalEarned++;
+      persist(); updateStarDisplay();
+      spawnPondFish(false);
+      sound('chirp');
+      break;
+    }
+  }
+  updatePondHUD();
+});
+
+// ==================== 图书馆·小鸟图鉴 ====================
+function openLibrary() {
+  renderLibrary();
+  showScreen('library');
+}
+function renderLibrary() {
+  if (!els.libraryBody) return;
+  els.libraryBody.innerHTML = '';
+  const pet = BIRDS.find(b => b.id === save.petType) || BIRDS[0];
+  const row = (k, v) => {
+    const d = document.createElement('div');
+    d.className = 'lib-row';
+    d.innerHTML = '<span class="lr-k">' + k + '</span><span class="lr-v">' + v + '</span>';
+    return d;
+  };
+  const ill = ILLNESSES.find(x => x.id === save.sick);
+  els.libraryBody.appendChild(row('🐦 我的小鸟', pet.emoji + ' ' + pet.name));
+  els.libraryBody.appendChild(row('⭐ 当前星星', save.stars));
+  els.libraryBody.appendChild(row('⭐ 累计获得', save.totalEarned));
+  els.libraryBody.appendChild(row('❤ 爱心', save.hearts));
+  els.libraryBody.appendChild(row('🍗 今日投喂', save.feedToday + ' / ' + DAILY_FEED_LIMIT));
+  els.libraryBody.appendChild(row('🎾 今日陪玩', save.playToday + ' / ' + DAILY_PLAY_LIMIT));
+  els.libraryBody.appendChild(row('🩺 健康', save.sick ? ('生病中：' + (ill ? ill.name : '?')) : '很健康'));
+  const own = document.createElement('div');
+  own.className = 'subtitle'; own.textContent = '🎁 我的收藏';
+  els.libraryBody.appendChild(own);
+  const chips = document.createElement('div');
+  chips.className = 'lib-own';
+  for (const o of OUTFITS) {
+    const c = document.createElement('span');
+    c.className = 'lib-chip' + (save.outfits.indexOf(o.id) >= 0 ? '' : ' miss');
+    c.textContent = o.icon + ' ' + o.name;
+    chips.appendChild(c);
+  }
+  for (const it of SHOP_ITEMS) {
+    const c = document.createElement('span');
+    c.className = 'lib-chip' + (save.items.indexOf(it.id) >= 0 ? '' : ' miss');
+    c.textContent = it.icon + ' ' + it.name;
+    chips.appendChild(c);
+  }
+  const uni = document.createElement('span');
+  uni.className = 'lib-chip' + (save.pebbleDone ? '' : ' miss');
+  uni.textContent = '🦄 万能动物';
+  chips.appendChild(uni);
+  els.libraryBody.appendChild(chips);
+}
+
 // ==================== 捕捉森林 ====================
 let huntBirds = [], huntTime = 0, huntRunning = false, huntCaught = 0, huntFloats = [];
+let parkParticles = [], petBubble = null, doorAnim = null, petHopT = 0;
+let wheelAngle = 0, wheelSpinning = false, wheelSpinT = 0, wheelSpinDur = 0, wheelStop = 0, wheelSpeed = 0;
+let pondFishes = [], pondTime = 0, pondRunning = false, pondCaught = 0;
 function startHunt() {
   huntBirds = [];
   huntFloats = [];
@@ -698,6 +997,33 @@ function update(dt, t) {
       huntFloats = huntFloats.filter(f => nowS - f.t0 < 0.9);
     }
   }
+  if (screen === 'amuse' && wheelSpinning) {
+    const nowS = performance.now() / 1000;
+    const k = (nowS - wheelSpinT) / wheelSpinDur;
+    if (k >= 1) { wheelAngle = wheelStop + wheelSpeed * wheelSpinDur; stopWheel(); }
+    else wheelAngle = wheelStop + wheelSpeed * wheelSpinDur * (1 - (1 - k) * (1 - k));
+    drawWheel();
+  }
+  if (screen === 'pond' && pondRunning) {
+    pondTime -= dt;
+    if (pondTime <= 0) { pondTime = 0; finishPond(); }
+    else {
+      updatePondHUD();
+      const w = els.pondCanvas.width, h = els.pondCanvas.height;
+      for (const f of pondFishes) {
+        f.x += f.vx * dt;
+        f.y += Math.sin(t * f.wob + f.phase) * f.amp * dt * 0.5;
+        if (f.x < -40) f.x = w + 30;
+        if (f.x > w + 40) f.x = -30;
+        if (f.y < 20) f.y = h - 20;
+        if (f.y > h - 20) f.y = 20;
+      }
+    }
+  }
+  // 公园特效清理
+  const nowS = performance.now() / 1000;
+  parkParticles = parkParticles.filter(p => nowS - p.t0 < 1);
+  if (doorAnim && nowS - doorAnim.t0 > 0.6) doorAnim = null;
   if (screen === 'park' && save.adopted) {
     const nowMs = Date.now();
     if (!save.lastHeartTime) save.lastHeartTime = nowMs;
@@ -717,6 +1043,8 @@ function loop(now) {
   update(dt, t);
   if (screen === 'park') drawPark(t);
   if (screen === 'hunt') drawHunt(t);
+  if (screen === 'amuse') drawWheel();
+  if (screen === 'pond') drawPond(t);
   if (screen === 'feed' && save.adopted) {
     const cv = els.feedBody.querySelector ? els.feedBody.querySelector('canvas') : null;
     if (cv) drawPet(cv.getContext('2d'), 220 * (cv.width / 440), 160 * (cv.height / 250), t, 1.05 * (cv.width / 440));
@@ -739,6 +1067,11 @@ wire(els.btnHuntBack, () => { sound('ui'); renderPark(); showScreen('park'); });
 wire(els.btnClothesBack, () => { sound('ui'); renderPark(); showScreen('park'); });
 wire(els.btnItemsBack, () => { sound('ui'); renderPark(); showScreen('park'); });
 wire(els.btnSickBack, () => { sound('ui'); renderPark(); showScreen('park'); });
+wire(els.btnAmuseBack, () => { sound('ui'); renderPark(); showScreen('park'); });
+wire(els.btnWheelSpin, () => startSpin());
+wire(els.btnWheelStop, () => stopWheel());
+wire(els.btnPondBack, () => { sound('ui'); pondRunning = false; renderPark(); showScreen('park'); });
+wire(els.btnLibraryBack, () => { sound('ui'); showScreen('park'); });
 wire(els.pebble, () => {
   if (save.pebbleDone) { toast('🦄 万能动物已经醒啦！'); return; }
   save.pebble++;
@@ -768,9 +1101,15 @@ if (typeof window !== 'undefined' && window.__ADB_DEBUG__) {
     get screen() { return screen; },
     openPark, renderPark, doFeed, doPlay, renderPetTypes, renderClothes, renderShopItems, renderSick,
     openFeed, openAdoptDialog, doAdopt, startHunt, finishHunt, spawnHuntBird, updateStarDisplay, update,
+    openAmuse, startSpin, stopWheel, openPond, finishPond, spawnPondFish, openLibrary, interactPet,
     get huntCaught() { return huntCaught; },
     get huntBirds() { return huntBirds; },
-    get huntTime() { return huntTime; }
+    get huntTime() { return huntTime; },
+    get pondCaught() { return pondCaught; },
+    get pondFishes() { return pondFishes; },
+    get petBubble() { return petBubble; },
+    get parkParticles() { return parkParticles; },
+    get wheelSpinning() { return wheelSpinning; }
   };
 }
 })();
