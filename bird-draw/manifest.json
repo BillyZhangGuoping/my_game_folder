@@ -1,0 +1,19 @@
+﻿{
+  "name": "小鸟绘画",
+  "short_name": "小鸟绘画",
+  "description": "给小鸟填色、自由绘画，收集星星、领养小鸟进宠物园！",
+  "lang": "zh-CN",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a1130",
+  "theme_color": "#0a1130",
+  "icons": [
+    { "src": "icons/icon-120.png", "sizes": "120x120", "type": "image/png" },
+    { "src": "icons/icon-152.png", "sizes": "152x152", "type": "image/png" },
+    { "src": "icons/icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

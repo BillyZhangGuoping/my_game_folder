@@ -122,6 +122,14 @@ footer { margin-top:22px; color:#7f93c8; font-size:13px; line-height:1.8; }
         <span class="tag">场景建造 · 养成</span>
       </div>
     </a>
+    <a class="card" href="bird-draw/">
+      <div class="thumb"><canvas id="pv6" width="320" height="200"></canvas></div>
+      <div class="meta">
+        <h2>🎨🐦 小鸟绘画</h2>
+        <p>给小鸟填色、自由绘画，收藏进小鸟画册；攒星星领养小鸟，进宠物园养成！</p>
+        <span class="tag">填色 · 自由绘画 · 养成</span>
+      </div>
+    </a>
   </div>
   <footer>
     💡 想全屏像 App 一样玩？在 iPad 的 Safari 里「分享 → 添加到主屏幕」<br>
@@ -271,6 +279,26 @@ x.fillStyle="#f0d8a8";x.fillRect(80,70,120,80);x.fillStyle="#e8b06a";x.beginPath
 x.fillStyle="#8a5a2a";x.fillRect(130,110,30,40);x.fillStyle="#bde8ff";x.fillRect(95,85,26,22);x.fillRect(160,85,26,22);
 x.save();x.translate(230,100);x.fillStyle="#4aa8ff";x.beginPath();x.ellipse(0,0,16,13,0,0,Math.PI*2);x.fill();x.fillStyle="#ffb347";x.beginPath();x.moveTo(12,0);x.lineTo(22,3);x.lineTo(12,6);x.closePath();x.fill();x.restore();
 x.fillStyle="#ff5a8a";x.font="18px sans-serif";x.textAlign="center";x.fillText("❤",240,50);
+})();
+
+// ===== 卡片预览：小鸟绘画 =====
+(function pv6(){var c=document.getElementById("pv6");var x=c.getContext("2d");var W=320,H=200;
+x.fillStyle="#18275c";x.fillRect(0,0,W,H);
+x.fillStyle="#fffdf5";x.beginPath();x.roundRect?x.roundRect(46,18,228,140,10):x.rect(46,18,228,140);x.fill();
+x.strokeStyle="#4a3b32";x.lineWidth=2.5;
+x.fillStyle="#FFB6C1";x.beginPath();x.ellipse(160,108,58,48,0,0,Math.PI*2);x.fill();x.stroke();
+x.fillStyle="#fffdf5";x.beginPath();x.arc(138,78,15,0,Math.PI*2);x.fill();x.stroke();
+x.beginPath();x.arc(182,78,15,0,Math.PI*2);x.fill();x.stroke();
+x.fillStyle="#4a3b32";x.beginPath();x.arc(138,78,4,0,Math.PI*2);x.fill();x.beginPath();x.arc(182,78,4,0,Math.PI*2);x.fill();
+x.fillStyle="#ff8c42";x.beginPath();x.moveTo(160,90);x.lineTo(152,102);x.lineTo(168,102);x.closePath();x.fill();x.stroke();
+x.fillStyle="#8B4513";x.beginPath();x.arc(160,118,20,0,Math.PI*2);x.fill();
+x.fillStyle="#FFA500";x.beginPath();x.arc(200,118,16,0,Math.PI*2);x.fill();
+x.fillStyle="#FF69B4";x.beginPath();x.arc(142,104,13,0,Math.PI*2);x.fill();
+x.fillStyle="#00CED1";x.beginPath();x.arc(180,106,11,0,Math.PI*2);x.fill();
+x.strokeStyle="#4a3b32";x.lineWidth=2.5;x.beginPath();x.ellipse(160,108,58,48,0,0,Math.PI*2);x.stroke();
+var cols=["#FF0000","#FFA500","#FFFF00","#00AA00","#00CED1","#0000FF","#800080","#FF69B4","#FFB6C1","#FFB347","#90EE90","#8B4513"];
+for(var i=0;i<12;i++){x.fillStyle=cols[i];x.beginPath();x.arc(70+i*16,178,6,0,Math.PI*2);x.fill();}
+x.fillStyle="#fff";x.font="14px sans-serif";x.textAlign="center";x.fillText("🎨 小鸟绘画",160,34);
 })();
 
 // ===== 卡片预览：五子棋 =====

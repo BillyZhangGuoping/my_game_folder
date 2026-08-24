@@ -1,0 +1,177 @@
+﻿/* ============ 小鸟绘画 - 样式 ============ */
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; overflow:hidden; touch-action:none; -webkit-touch-callout:none; }
+body {
+  background:#0a1030;
+  font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;
+  color:#fff;
+  user-select:none; -webkit-user-select:none;
+}
+#app { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; }
+#stage { position:relative; display:inline-block; }
+canvas { display:block; background:#0d1633; touch-action:none; -webkit-touch-callout:none; }
+
+/* ============ 屏幕 ============ */
+.screen {
+  position:fixed; inset:0;
+  display:flex; align-items:center; justify-content:center;
+  background:rgba(6,10,30,.55);
+  backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
+  z-index:10;
+}
+.hidden { display:none !important; }
+.panel {
+  background:linear-gradient(160deg, rgba(30,42,90,.96), rgba(14,20,50,.96));
+  border:2px solid rgba(120,160,255,.35);
+  border-radius:22px;
+  box-shadow:0 14px 50px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.12);
+  padding:24px 28px;
+  width:min(92%,440px);
+  max-height:94%;
+  overflow-y:auto;
+  text-align:center;
+}
+.panel.small { width:min(92%,360px); }
+.title-emoji { font-size:32px; letter-spacing:6px; }
+h1 { font-size:32px; letter-spacing:2px; font-weight:900;
+  background:linear-gradient(180deg,#fff,#8fc0ff);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  text-shadow:0 0 26px rgba(80,160,255,.35);
+}
+h2 { font-size:24px; letter-spacing:2px; margin-bottom:10px; }
+.subtitle { color:#9db4e8; margin:6px 0 12px; font-size:13px; }
+.mini-tip { margin-top:8px; font-size:12px; color:#ff9bb8; }
+.star-balance {
+  display:inline-flex; align-items:center; gap:8px;
+  background:rgba(255,210,74,.15);
+  border:2px solid rgba(255,210,74,.55);
+  border-radius:999px; padding:5px 14px; font-size:20px; font-weight:800;
+  color:#ffd24a; margin-bottom:12px;
+}
+.year-tag { font-size:13px; color:#9db4e8; font-weight:700; }
+
+/* ============ 按钮 ============ */
+.btn {
+  display:block; width:100%;
+  padding:11px 16px; margin:6px 0;
+  font-size:16px; font-weight:700; letter-spacing:1px;
+  color:#fff; cursor:pointer;
+  background:linear-gradient(180deg, #3d5be0, #2a3fae);
+  border:2px solid #6f8cff; border-radius:12px;
+  box-shadow:0 4px 0 #1a2a70, 0 8px 16px rgba(0,0,0,.35);
+  transition:transform .08s ease, box-shadow .08s ease, filter .15s;
+  font-family:inherit;
+}
+.btn:hover { filter:brightness(1.15); }
+.btn:active { transform:translateY(3px); box-shadow:0 1px 0 #1a2a70; }
+.btn-primary { background:linear-gradient(180deg,#ff8a3d,#f25f1a); border-color:#ffc07d; box-shadow:0 4px 0 #96380c; }
+.btn-collection { background:linear-gradient(180deg,#5a3de0,#3a1fa0); border-color:#9b7dff; box-shadow:0 4px 0 #2a176e; }
+.btn-mini { display:inline-block; width:auto; padding:8px 16px; font-size:14px; border-radius:10px; margin:4px; }
+.btn:disabled { filter:grayscale(.7) brightness(.7); cursor:not-allowed; transform:none; }
+
+/* ============ 选鸟 ============ */
+.bird-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:8px; }
+.bird-card {
+  background:linear-gradient(170deg,rgba(48,66,130,.9),rgba(20,30,70,.9));
+  border:2px solid rgba(120,160,255,.3); border-radius:13px; padding:8px;
+  cursor:pointer; text-align:center; transition:transform .12s, border-color .12s;
+}
+.bird-card:hover { transform:translateY(-3px); border-color:#7d9bff; }
+.bird-card canvas { width:100%; height:88px; border-radius:8px; background:#fffdf5; }
+.bird-name { font-size:14px; font-weight:800; margin-top:5px; }
+.bird-desc { font-size:11px; color:#9db4e8; margin-top:2px; }
+
+/* ============ 绘画界面 ============ */
+#color, #draw { flex-direction:column; }
+.draw-hud {
+  position:absolute; top:10px; left:0; right:0;
+  display:flex; justify-content:space-between; align-items:center; gap:8px;
+  padding:0 12px;
+}
+.draw-hud .pill { font-size:14px; font-weight:800; background:rgba(10,16,40,.8); border:1px solid rgba(120,160,255,.4); border-radius:999px; padding:6px 14px; }
+.canvas-wrap {
+  flex:1; display:flex; align-items:center; justify-content:center;
+  width:100%; padding:0 10px;
+  margin-top:64px; margin-bottom:10px;
+}
+#color-canvas, #draw-canvas {
+  border:3px solid rgba(255,255,255,.35); border-radius:14px;
+  background:#fffdf5;
+  box-shadow:0 10px 30px rgba(0,0,0,.45);
+  touch-action:none; -webkit-user-select:none; user-select:none;
+}
+/* 调色盘 */
+.palette {
+  display:flex; flex-wrap:wrap; justify-content:center; gap:8px;
+  background:rgba(10,16,40,.85); border:1px solid rgba(120,160,255,.4);
+  border-radius:14px; padding:10px 12px;
+  max-width:96%; margin:0 auto;
+}
+.swatch {
+  width:36px; height:36px; border-radius:50%;
+  border:3px solid rgba(255,255,255,.35); cursor:pointer;
+  box-shadow:0 2px 6px rgba(0,0,0,.4);
+  flex-shrink:0; -webkit-tap-highlight-color:transparent;
+}
+.swatch.selected { border:3px solid #fff; box-shadow:0 0 0 3px rgba(255,210,74,.9), 0 2px 8px rgba(0,0,0,.5); transform:scale(1.12); }
+.draw-tools { width:100%; padding-bottom:12px; }
+.brush-row {
+  display:flex; align-items:center; gap:8px; justify-content:center;
+  margin-top:8px; padding:0 12px;
+}
+.brush-label { font-size:13px; font-weight:800; color:#cfe0ff; }
+.brush-btn {
+  padding:8px 14px; font-size:13px; font-weight:700; color:#fff; cursor:pointer;
+  background:linear-gradient(180deg,#3d5be0,#2a3fae); border:2px solid #6f8cff; border-radius:10px;
+  font-family:inherit;
+}
+.brush-btn.active { border-color:#ffd24a; background:rgba(255,210,74,.25); color:#ffd24a; }
+.brush-btn.erase { background:linear-gradient(180deg,#5a6f8a,#3a4a5e); border-color:#8aa0b8; }
+.brush-btn.danger { background:linear-gradient(180deg,#e05a5a,#b03a3a); border-color:#ff9a9a; }
+
+/* ============ 画册 ============ */
+.album-panel { width:min(94%,620px); }
+.album-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:10px; margin:10px 0; }
+.album-item {
+  position:relative; cursor:pointer; border:2px solid rgba(120,160,255,.3);
+  border-radius:12px; overflow:hidden; background:#fff;
+}
+.album-item img { width:100%; height:110px; object-fit:cover; display:block; }
+.album-item .ai-tag { position:absolute; left:4px; top:4px; font-size:10px; font-weight:800; background:rgba(10,16,40,.8); color:#ffd24a; border-radius:6px; padding:2px 6px; }
+.album-item .ai-time { font-size:10px; color:#9db4e8; background:rgba(10,16,40,.85); padding:3px 6px; }
+/* 大图查看 */
+.view-box { display:flex; flex-direction:column; align-items:center; gap:12px; }
+.view-box img { max-width:92vw; max-height:70vh; border-radius:14px; border:3px solid rgba(255,255,255,.4); box-shadow:0 12px 40px rgba(0,0,0,.6); background:#fff; }
+
+/* ============ 领养 / 宠物园 ============ */
+.adopt-panel { width:min(94%,460px); }
+.adopt-body-canvas { width:220px; height:170px; margin:0 auto; background:rgba(255,255,255,.05); border-radius:14px; }
+.adopt-items { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0; }
+.adopt-item {
+  background:rgba(40,60,130,.5); border:2px solid rgba(120,160,255,.3);
+  border-radius:10px; padding:8px; cursor:pointer; font-size:13px; font-weight:700;
+}
+.adopt-item.owned { border-color:#4ae0a0; color:#4ae0a0; }
+.adopt-item .price { color:#ffd24a; }
+.pet-row { display:flex; justify-content:center; gap:16px; margin-top:10px; }
+.pet-pebble {
+  font-size:34px; cursor:pointer; background:rgba(40,60,130,.5);
+  border:2px solid rgba(120,160,255,.35); border-radius:14px; padding:6px 14px;
+  line-height:1;
+}
+.pet-pebble.done { border-color:#ffd24a; background:rgba(255,210,74,.2); }
+.pet-hearts { font-size:22px; font-weight:800; color:#ff7ac8; background:rgba(40,60,130,.5); border:2px solid rgba(255,122,200,.4); border-radius:14px; padding:10px 16px; }
+.adopt-btns { display:flex; gap:8px; margin-top:10px; }
+.adopt-btns .btn { margin:2px; }
+
+/* ============ 提示气泡 ============ */
+.toast {
+  position:fixed; left:50%; top:24%; transform:translateX(-50%);
+  background:rgba(20,30,70,.95); border:2px solid rgba(255,210,74,.6);
+  color:#ffd24a; font-size:16px; font-weight:800;
+  padding:12px 22px; border-radius:999px; z-index:99;
+  box-shadow:0 8px 24px rgba(0,0,0,.5);
+  animation:toastIn .2s ease;
+  white-space:nowrap;
+}
+@keyframes toastIn { from { opacity:0; transform:translate(-50%,-12px); } to { opacity:1; transform:translate(-50%,0); } }
