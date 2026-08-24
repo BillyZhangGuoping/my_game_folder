@@ -130,6 +130,14 @@ footer { margin-top:22px; color:#7f93c8; font-size:13px; line-height:1.8; }
         <span class="tag">填色 · 自由绘画 · 养成</span>
       </div>
     </a>
+    <a class="card" href="adopt-bird/">
+      <div class="thumb"><canvas id="pv7" width="320" height="200"></canvas></div>
+      <div class="meta">
+        <h2>🐣🐦 领养小鸟</h2>
+        <p>小鸟公园：去捕捉森林抓鸟赚星星，领养专属小鸟，喂养/换装/道具/治疗养成！</p>
+        <span class="tag">捕猎 · 养成 · 独立游戏</span>
+      </div>
+    </a>
   </div>
   <footer>
     💡 想全屏像 App 一样玩？在 iPad 的 Safari 里「分享 → 添加到主屏幕」<br>
@@ -299,6 +307,19 @@ x.strokeStyle="#4a3b32";x.lineWidth=2.5;x.beginPath();x.ellipse(160,108,58,48,0,
 var cols=["#FF0000","#FFA500","#FFFF00","#00AA00","#00CED1","#0000FF","#800080","#FF69B4","#FFB6C1","#FFB347","#90EE90","#8B4513"];
 for(var i=0;i<12;i++){x.fillStyle=cols[i];x.beginPath();x.arc(70+i*16,178,6,0,Math.PI*2);x.fill();}
 x.fillStyle="#fff";x.font="14px sans-serif";x.textAlign="center";x.fillText("🎨 小鸟绘画",160,34);
+})();
+
+// ===== 卡片预览：领养小鸟（公园） =====
+(function pv7(){var c=document.getElementById("pv7");var x=c.getContext("2d");var W=320,H=200;
+var g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#7ec8ff");g.addColorStop(0.7,"#cdeeff");g.addColorStop(1,"#bfe8a0");x.fillStyle=g;x.fillRect(0,0,W,H);
+x.fillStyle="#6fbf5a";x.fillRect(0,105,W,95);x.fillStyle="#8fdc72";x.fillRect(0,112,W,30);
+x.fillStyle="#fffdf5";x.fillRect(28,52,70,52);x.fillStyle="#ffd24a";x.beginPath();x.moveTo(22,52);x.lineTo(63,22);x.lineTo(104,52);x.closePath();x.fill();
+x.fillStyle="#fffdf5";x.fillRect(222,52,70,52);x.fillStyle="#8fdc72";x.beginPath();x.moveTo(216,52);x.lineTo(257,22);x.lineTo(298,52);x.closePath();x.fill();
+x.fillStyle="#fffdf5";x.fillRect(120,118,70,52);x.fillStyle="#ffb347";x.beginPath();x.moveTo(114,118);x.lineTo(155,88);x.lineTo(196,118);x.closePath();x.fill();
+x.fillStyle="#5a3a1a";x.fillRect(22,110,82,16);x.fillRect(216,110,82,16);x.fillRect(114,174,82,16);
+x.fillStyle="#fff";x.font="bold 12px sans-serif";x.textAlign="center";x.fillText("捕捉",63,122);x.fillText("喂养",257,122);x.fillText("领养",155,186);
+x.save();x.translate(155,105);x.fillStyle="#ffd94a";x.beginPath();x.ellipse(0,0,13,11,0,0,Math.PI*2);x.fill();x.fillStyle="#ff8c42";x.beginPath();x.moveTo(9,0);x.lineTo(17,3);x.lineTo(9,6);x.closePath();x.fill();x.restore();
+x.fillStyle="#fff";x.font="13px sans-serif";x.fillText("🐣 小鸟公园",160,20);
 })();
 
 // ===== 卡片预览：五子棋 =====

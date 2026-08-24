@@ -1,0 +1,137 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>领养小鸟 🐣🐦</title>
+
+<!-- PWA / 添加到主屏幕 -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a1130">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="领养小鸟">
+
+<link rel="stylesheet" href="css/style.css?v=20260824">
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="game"></canvas>
+
+    <!-- 主菜单 -->
+    <div id="menu" class="screen">
+      <div class="panel">
+        <div class="title-emoji">🐣 🐦</div>
+        <h1>领养小鸟</h1>
+        <p class="subtitle">欢迎来到小鸟公园！捕猎赚星星，领养你的专属小鸟吧。</p>
+        <div class="star-balance"><span class="star-icon">⭐</span><span id="menu-stars">0</span><span class="year-tag">当前星星</span></div>
+        <div class="menu-buttons">
+          <button class="btn btn-primary" id="btn-enter">🐦 进入小鸟公园</button>
+          <button class="btn btn-collection" id="btn-collection">🎮 返回游戏合集</button>
+        </div>
+        <p class="mini-tip" id="menu-tip">公园里有喂养屋、捕捉森林、换装屋、道具店和诊所</p>
+      </div>
+    </div>
+
+    <!-- 小鸟公园（主页面：点击各屋门牌进入） -->
+    <div id="park" class="screen hidden">
+      <div class="draw-hud">
+        <button class="btn btn-mini" id="btn-park-back">← 返回</button>
+        <span class="pill" id="park-stars">⭐ 0</span>
+        <span class="pill" id="park-hearts">❤ 0</span>
+        <span class="pill" id="park-task">投喂 0/10</span>
+      </div>
+      <div class="canvas-wrap park-wrap">
+        <canvas id="park-canvas" width="960" height="640"></canvas>
+      </div>
+      <div class="park-under">
+        <div class="pet-type-title">🦜 小鸟品种（点选/⭐8 解锁）</div>
+        <div id="pet-types" class="pet-types"></div>
+        <div class="pet-row">
+          <div class="pet-pebble" id="pebble">🪨</div>
+          <div class="park-hint">点公园里的小屋门牌，进入喂养 / 捕捉 / 换装 / 道具 / 治疗</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 喂养屋 -->
+    <div id="feed" class="screen hidden">
+      <div class="panel small">
+        <h2>🍗 喂养屋</h2>
+        <div id="feed-body"></div>
+        <div class="daily-row">
+          <button class="btn daily-btn" id="btn-feed">🍗 投喂小鸟</button>
+          <button class="btn daily-btn" id="btn-play">🎾 陪小鸟玩</button>
+        </div>
+        <div id="daily-tip" class="mini-tip"></div>
+        <button class="btn btn-mini" id="btn-feed-back">← 返回公园</button>
+      </div>
+    </div>
+
+    <!-- 领养确认 -->
+    <div id="adopt-dialog" class="screen hidden">
+      <div class="panel small">
+        <h2>🐣 领养小鸟？</h2>
+        <p class="subtitle" id="adopt-msg">消耗 10⭐ 领养一只专属小鸟</p>
+        <button class="btn btn-primary" id="btn-adopt-yes">🐣 领养（10⭐）</button>
+        <button class="btn" id="btn-adopt-no">再想想</button>
+      </div>
+    </div>
+
+    <!-- 捕猎小鸟（丛林抓鸟赚星星） -->
+    <div id="hunt" class="screen hidden">
+      <div class="draw-hud">
+        <button class="btn btn-mini" id="btn-hunt-back">← 返回公园</button>
+        <span class="pill" id="hunt-timer">⏱ 30</span>
+        <span class="pill" id="hunt-count">🕸 抓了 0</span>
+        <span class="pill" id="hunt-stars">⭐ 0</span>
+      </div>
+      <div class="canvas-wrap hunt-wrap">
+        <canvas id="hunt-canvas" width="640" height="480"></canvas>
+      </div>
+      <div class="hunt-tip" id="hunt-tip">🕸 点小鸟用网抓住它！每抓一只 +1⭐</div>
+    </div>
+
+    <!-- 服装店 -->
+    <div id="clothes" class="screen hidden">
+      <div class="panel">
+        <h2>👗 换装屋</h2>
+        <p class="subtitle">每件 8⭐，给小鸟打造专属造型</p>
+        <div id="outfit-grid" class="shop-grid"></div>
+        <button class="btn btn-mini" id="btn-clothes-back">← 返回公园</button>
+      </div>
+    </div>
+
+    <!-- 道具商店 -->
+    <div id="items" class="screen hidden">
+      <div class="panel">
+        <h2>🧰 道具店</h2>
+        <p class="subtitle">每件 5⭐，点亮小鸟的幸福生活</p>
+        <div id="shop-grid" class="shop-grid"></div>
+        <button class="btn btn-mini" id="btn-items-back">← 返回公园</button>
+      </div>
+    </div>
+
+    <!-- 诊所 / 治病牌 -->
+    <div id="sick" class="screen hidden">
+      <div class="panel small">
+        <h2>🏥 诊所</h2>
+        <div id="sick-body"></div>
+        <button class="btn btn-mini" id="btn-sick-back">← 返回公园</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+<div id="toast" class="toast hidden"></div>
+
+<script src="js/data.js?v=20260824"></script>
+<script src="js/game.js?v=20260824"></script>
+</body>
+</html>

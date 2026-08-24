@@ -1,0 +1,124 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>领养小鸟 🐣🐦</title>
+
+<!-- PWA / 添加到主屏幕 -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a1130">
+<script>
+window.__BB_errors = [];
+window.onerror = function(msg, src, line, col){ window.__BB_errors.push(String(msg)+' @'+line+':'+col); };
+window.__ADB_DEBUG__ = true;
+</script>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="领养小鸟">
+
+<link rel="stylesheet" href="css/style.css?v=20260824">
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="game"></canvas>
+
+    <!-- 主菜单 -->
+    <div id="menu" class="screen">
+      <div class="panel">
+        <div class="title-emoji">🐣 🐦</div>
+        <h1>领养小鸟</h1>
+        <p class="subtitle">去丛林捕猎小鸟赚星星，领养你的专属小鸟，喂它、陪它、打扮它！</p>
+        <div class="star-balance"><span class="star-icon">⭐</span><span id="menu-stars">0</span><span class="year-tag">当前星星</span></div>
+        <div class="menu-buttons">
+          <button class="btn btn-primary" id="btn-enter">🐣 进入领养</button>
+          <button class="btn btn-collection" id="btn-collection">🎮 返回游戏合集</button>
+        </div>
+        <p class="mini-tip" id="menu-tip">玩法：捕猎赚星 → 领养 → 每日任务 / 换装 / 道具 / 治病</p>
+      </div>
+    </div>
+
+    <!-- 领养 / 宠物园主页面 -->
+    <div id="adopt" class="screen hidden">
+      <div class="panel adopt-panel">
+        <h2 id="adopt-title">🐣 领养小鸟</h2>
+        <div id="adopt-body"></div>
+        <div class="daily-row">
+          <button class="btn daily-btn" id="btn-feed">🍗 投喂小鸟</button>
+          <button class="btn daily-btn" id="btn-play">🎾 陪小鸟玩</button>
+        </div>
+        <div id="daily-tip" class="mini-tip"></div>
+        <div class="feature-grid">
+          <button class="btn feature-btn" id="btn-hunt">🎣 捕猎小鸟</button>
+          <button class="btn feature-btn" id="btn-clothes">👗 服装店</button>
+          <button class="btn feature-btn" id="btn-items">🧰 道具商店</button>
+          <button class="btn feature-btn" id="btn-sick">🏥 小鸟受伤</button>
+        </div>
+        <div class="pet-type-title">🦜 小鸟品种（⭐8 解锁）</div>
+        <div id="pet-types" class="pet-types"></div>
+        <div class="pet-row">
+          <div class="pet-pebble" id="pebble">🪨</div>
+          <div class="pet-hearts" id="pet-hearts">❤ 0</div>
+        </div>
+        <button class="btn btn-mini" id="btn-adopt-back">← 返回</button>
+      </div>
+    </div>
+
+    <!-- 捕猎小鸟（丛林抓鸟赚星星） -->
+    <div id="hunt" class="screen hidden">
+      <div class="draw-hud">
+        <button class="btn btn-mini" id="btn-hunt-back">← 返回</button>
+        <span class="pill" id="hunt-timer">⏱ 30</span>
+        <span class="pill" id="hunt-count">🕸 抓了 0</span>
+        <span class="pill" id="hunt-stars">⭐ 0</span>
+      </div>
+      <div class="canvas-wrap hunt-wrap">
+        <canvas id="hunt-canvas" width="640" height="480"></canvas>
+      </div>
+      <div class="hunt-tip" id="hunt-tip">🕸 点小鸟用网抓住它！每抓一只 +1⭐</div>
+    </div>
+
+    <!-- 服装店 -->
+    <div id="clothes" class="screen hidden">
+      <div class="panel">
+        <h2>👗 服装店</h2>
+        <p class="subtitle">每件 8⭐，给小鸟打造专属造型</p>
+        <div id="outfit-grid" class="shop-grid"></div>
+        <button class="btn btn-mini" id="btn-clothes-back">← 返回</button>
+      </div>
+    </div>
+
+    <!-- 道具商店 -->
+    <div id="items" class="screen hidden">
+      <div class="panel">
+        <h2>🧰 道具商店</h2>
+        <p class="subtitle">每件 5⭐，点亮小鸟的幸福生活</p>
+        <div id="shop-grid" class="shop-grid"></div>
+        <button class="btn btn-mini" id="btn-items-back">← 返回</button>
+      </div>
+    </div>
+
+    <!-- 治病牌 -->
+    <div id="sick" class="screen hidden">
+      <div class="panel small">
+        <h2>🏥 小鸟受伤</h2>
+        <div id="sick-body"></div>
+        <button class="btn btn-mini" id="btn-sick-back">← 返回</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+<div id="toast" class="toast hidden"></div>
+
+<script src="js/data.js?v=20260824"></script>
+<script src="js/game.js?v=20260824"></script>
+</body>
+</html>
+
