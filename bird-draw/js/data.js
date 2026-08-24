@@ -1,5 +1,5 @@
 ﻿/* =========================================================
-   小鸟绘画 · 数据（12 色 / 3 只小鸟线稿 / 宠物园物品）
+   小鸟绘画 · 数据（12 色 / 6 只小鸟线稿 / 宠物园）
    ========================================================= */
 const DRAW_COLORS = [
   { id:'red',       name:'红色',   hex:'#FF0000' },
@@ -17,10 +17,24 @@ const DRAW_COLORS = [
 ];
 
 const BIRDS = [
-  { id:'owl',     name:'猫头鹰', emoji:'🦉', desc:'圆眼睛大耳朵，夜里的守夜人' },
-  { id:'parrot',  name:'鹦鹉',   emoji:'🦜', desc:'彩色羽毛大嘴巴，最爱学说话' },
-  { id:'sparrow', name:'小麻雀', emoji:'🐦', desc:'圆滚滚的小可爱，蹦蹦跳跳' }
+  { id:'owl',      name:'猫头鹰', emoji:'🦉', desc:'圆眼睛大耳朵，夜里的守夜人' },
+  { id:'parrot',   name:'鹦鹉',   emoji:'🦜', desc:'彩色羽毛大嘴巴，最爱学说话' },
+  { id:'sparrow',  name:'小麻雀', emoji:'🐦', desc:'圆滚滚的小可爱，蹦蹦跳跳' },
+  { id:'penguin',  name:'小企鹅', emoji:'🐧', desc:'摇摇摆摆的南极绅士' },
+  { id:'flamingo', name:'火烈鸟', emoji:'🦩', desc:'粉粉的长腿舞者' },
+  { id:'rooster',  name:'大公鸡', emoji:'🐓', desc:'清晨喔喔叫的报晓者' }
 ];
+
+// 宠物园小鸟品种（可用星星解锁）
+const PET_STYLES = {
+  owl:      { body:'#8a6ad0', wing:'#5a3a9a', belly:'#f0e6ff' },
+  parrot:   { body:'#7ce86a', wing:'#3c9a3a', belly:'#eaffd6' },
+  sparrow:  { body:'#ffd94a', wing:'#e0a800', belly:'#fff7d6' },
+  penguin:  { body:'#3a3f66', wing:'#232a4d', belly:'#ffffff' },
+  flamingo: { body:'#ff8ac8', wing:'#e05a8a', belly:'#ffe3f2' },
+  rooster:  { body:'#ff6b4a', wing:'#c13a2a', belly:'#ffe3d6' }
+};
+const PET_PRICE = 8;
 
 // 宠物园可解锁物品
 const ADOPT_ITEMS = [
@@ -36,4 +50,6 @@ const ADOPT_COST = 10;         // 领养消耗 10 颗
 const DAILY_FEED_LIMIT = 5;
 const DAILY_PLAY_LIMIT = 5;
 const PEBBLE_TAPS = 5;         // 碎石子点 5 下变成万能动物
+const COLOR_TIME_LIMIT = 30;   // 填色限时（秒）
+const HEART_INTERVAL_MS = 30000; // 宠物园每待 30 秒 +1 爱心
 const SAVE_KEY = 'birddraw_save_v1';

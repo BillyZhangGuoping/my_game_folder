@@ -30,7 +30,9 @@ function defaultSave() {
     adopted: false, items: [],
     feedToday: 0, playToday: 0, lastDate: '',
     hearts: 0, pebble: 0, pebbleDone: false,
-    album: []
+    album: [],
+    petType: 'sparrow', unlockedPets: ['sparrow'],
+    lastHeartTime: 0, timerPref: false
   };
 }
 let save = loadSave();
@@ -61,18 +63,19 @@ const $ = id => document.getElementById(id);
 const els = {
   menu: $('menu'), menuStars: $('menu-stars'), menuStarTip: $('menu-star-tip'), adoptTip: $('adopt-tip'),
   colorSelect: $('color-select'), birdGrid: $('bird-grid'),
-  color: $('color'), colorCanvas: $('color-canvas'), colorPalette: $('color-palette'), colorTitle: $('color-title'),
+  color: $('color'), colorCanvas: $('color-canvas'), colorPalette: $('color-palette'), colorTitle: $('color-title'), timerPill: $('timer-pill'), btnTimerToggle: $('btn-timer-toggle'),
   draw: $('draw'), drawCanvas: $('draw-canvas'), drawPalette: $('draw-palette'),
   album: $('album'), albumGrid: $('album-grid'), albumTip: $('album-tip'),
-  albumView: $('album-view'), viewImg: $('view-img'),
+  albumView: $('album-view'), viewImg: $('view-img'), btnViewRedraw: $('btn-view-redraw'), btnViewDel: $('btn-view-del'),
   saveDialog: $('save-dialog'),
-  adopt: $('adopt'), adoptTitle: $('adopt-title'), adoptBody: $('adopt-body'),
+  adopt: $('adopt'), adoptTitle: $('adopt-title'), adoptBody: $('adopt-body'), petTypes: $('pet-types'),
   petItems: $('pet-items'), dailyTip: $('daily-tip'),
   pebble: $('pebble'), petHearts: $('pet-hearts'),
   btnColor: $('btn-color'), btnDraw: $('btn-draw'), btnAlbum: $('btn-album'), btnAdopt: $('btn-adopt'), btnCollection: $('btn-collection'),
   btnCsBack: $('btn-cs-back'), btnColorBack: $('btn-color-back'), btnColorDone: $('btn-color-done'),
   btnDrawBack: $('btn-draw-back'), btnDrawDone: $('btn-draw-done'),
   btnSaveYes: $('btn-save-yes'), btnSaveNo: $('btn-save-no'),
+  confirmDialog: $('confirm-dialog'), confirmMsg: $('confirm-msg'), btnConfirmYes: $('btn-confirm-yes'), btnConfirmNo: $('btn-confirm-no'),
   btnAlbumBack: $('btn-album-back'), btnViewClose: $('btn-view-close'),
   btnFeed: $('btn-feed'), btnPlay: $('btn-play'), btnAdoptBack: $('btn-adopt-back'),
   toast: $('toast')
@@ -127,6 +130,7 @@ function sound(name) {
     case 'tick': tone(920, 920, 0.05, 'square', 0.05); break;
     case 'chirp': tone(1500, 1900, 0.12, 'sine', 0.06); break;
     case 'remove': tone(320, 150, 0.12, 'square', 0.06); break;
+    case 'timeup': tone(660, 660, 0.08, 'sine', 0.1); setTimeout(() => tone(880, 880, 0.1, 'sine', 0.1), 100); break;
   }
 }
 
@@ -143,6 +147,7 @@ function showScreen(name) {
   set(els.albumView, name === 'album-view');
   set(els.saveDialog, name === 'save-dialog');
   set(els.adopt, name === 'adopt');
+  set(els.confirmDialog, name === 'confirm-dialog');
   if (name === 'menu') updateStarDisplay();
 }
 
@@ -213,9 +218,80 @@ function drawSparrowLine(c) {
   c.beginPath(); c.moveTo(220, 384); c.lineTo(220, 408); c.lineTo(205, 420); c.moveTo(220, 408); c.lineTo(235, 420); c.stroke();
   c.beginPath(); c.moveTo(272, 382); c.lineTo(272, 406); c.lineTo(257, 418); c.moveTo(272, 406); c.lineTo(287, 418); c.stroke();
 }
+function drawPenguinLine(c) {
+  const O = '#4a3b32', W = '#fffdf5';
+  c.lineWidth = 4; c.lineJoin = 'round'; c.lineCap = 'round';
+  const fs = (fn) => { c.fillStyle = W; c.strokeStyle = O; fn(); c.fill(); c.stroke(); };
+  fs(() => { c.beginPath(); c.ellipse(240, 292, 100, 126, 0, 0, Math.PI * 2); });
+  fs(() => { c.beginPath(); c.ellipse(146, 300, 24, 70, 0.35, 0, Math.PI * 2); });
+  fs(() => { c.beginPath(); c.ellipse(334, 300, 24, 70, -0.35, 0, Math.PI * 2); });
+  fs(() => { c.beginPath(); c.ellipse(240, 332, 76, 90, 0, 0, Math.PI * 2); });
+  fs(() => { c.beginPath(); c.ellipse(240, 165, 52, 50, 0, 0, Math.PI * 2); });
+  fs(() => { c.beginPath(); c.arc(222, 158, 11, 0, Math.PI * 2); });
+  fs(() => { c.beginPath(); c.arc(258, 158, 11, 0, Math.PI * 2); });
+  c.fillStyle = O;
+  c.beginPath(); c.arc(222, 158, 4, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(258, 158, 4, 0, Math.PI * 2); c.fill();
+  fs(() => { c.beginPath(); c.moveTo(240, 172); c.lineTo(227, 192); c.lineTo(253, 192); c.closePath(); });
+  fs(() => { c.beginPath(); c.ellipse(205, 418, 30, 15, 0.1, 0, Math.PI * 2); });
+  fs(() => { c.beginPath(); c.ellipse(275, 418, 30, 15, -0.1, 0, Math.PI * 2); });
+}
+function drawFlamingoLine(c) {
+  const O = '#4a3b32', W = '#fffdf5';
+  c.lineWidth = 4; c.lineJoin = 'round'; c.lineCap = 'round';
+  const fs = (fn) => { c.fillStyle = W; c.strokeStyle = O; fn(); c.fill(); c.stroke(); };
+  fs(() => { c.beginPath(); c.ellipse(180, 352, 32, 52, 0.5, 0, Math.PI * 2); });
+  fs(() => { c.beginPath(); c.ellipse(250, 320, 88, 78, 0, 0, Math.PI * 2); });
+  fs(() => { c.beginPath(); c.ellipse(225, 320, 44, 60, 0.2, 0, Math.PI * 2); });
+  fs(() => {
+    c.beginPath();
+    c.moveTo(262, 250);
+    c.quadraticCurveTo(278, 180, 296, 140);
+    c.quadraticCurveTo(308, 108, 330, 118);
+    c.quadraticCurveTo(318, 160, 300, 210);
+    c.quadraticCurveTo(288, 258, 282, 296);
+    c.closePath();
+  });
+  fs(() => { c.beginPath(); c.arc(312, 112, 30, 0, Math.PI * 2); });
+  fs(() => {
+    c.beginPath();
+    c.moveTo(336, 102);
+    c.quadraticCurveTo(396, 118, 368, 148);
+    c.quadraticCurveTo(352, 138, 338, 126);
+    c.closePath();
+  });
+  fs(() => { c.beginPath(); c.arc(318, 104, 8, 0, Math.PI * 2); });
+  c.fillStyle = O; c.beginPath(); c.arc(318, 104, 3.5, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = O; c.lineWidth = 5; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(238, 395); c.lineTo(230, 468); c.lineTo(212, 478); c.moveTo(230, 468); c.lineTo(244, 478); c.stroke();
+  c.beginPath(); c.moveTo(272, 392); c.lineTo(264, 466); c.lineTo(246, 476); c.moveTo(264, 466); c.lineTo(278, 476); c.stroke();
+}
+function drawRoosterLine(c) {
+  const O = '#4a3b32', W = '#fffdf5';
+  c.lineWidth = 4; c.lineJoin = 'round'; c.lineCap = 'round';
+  const fs = (fn) => { c.fillStyle = W; c.strokeStyle = O; fn(); c.fill(); c.stroke(); };
+  fs(() => { c.beginPath(); c.moveTo(150, 280); c.quadraticCurveTo(60, 200, 92, 140); c.quadraticCurveTo(150, 210, 180, 270); c.closePath(); });
+  fs(() => { c.beginPath(); c.moveTo(158, 310); c.quadraticCurveTo(55, 280, 62, 220); c.quadraticCurveTo(130, 260, 182, 300); c.closePath(); });
+  fs(() => { c.beginPath(); c.ellipse(242, 320, 96, 86, 0, 0, Math.PI * 2); });
+  fs(() => { c.beginPath(); c.ellipse(205, 320, 38, 56, 0.15, 0, Math.PI * 2); });
+  fs(() => { c.beginPath(); c.ellipse(290, 340, 44, 54, 0, 0, Math.PI * 2); });
+  fs(() => { c.beginPath(); c.ellipse(258, 238, 42, 56, 0, 0, Math.PI * 2); });
+  fs(() => { c.beginPath(); c.arc(286, 186, 34, 0, Math.PI * 2); });
+  fs(() => { c.beginPath(); c.moveTo(268, 162); c.quadraticCurveTo(270, 128, 288, 134); c.quadraticCurveTo(296, 112, 310, 128); c.quadraticCurveTo(324, 142, 312, 162); c.closePath(); });
+  fs(() => { c.beginPath(); c.moveTo(314, 182); c.lineTo(358, 194); c.lineTo(314, 206); c.closePath(); });
+  fs(() => { c.beginPath(); c.arc(310, 216, 13, 0, Math.PI * 2); });
+  fs(() => { c.beginPath(); c.arc(296, 180, 9, 0, Math.PI * 2); });
+  c.fillStyle = O; c.beginPath(); c.arc(296, 180, 4, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = O; c.lineWidth = 5; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(222, 404); c.lineTo(218, 470); c.lineTo(202, 480); c.moveTo(218, 470); c.lineTo(232, 480); c.stroke();
+  c.beginPath(); c.moveTo(268, 402); c.lineTo(264, 468); c.lineTo(248, 478); c.moveTo(264, 468); c.lineTo(278, 478); c.stroke();
+}
 function drawLineArt(c, id) {
   if (id === 'owl') drawOwlLine(c);
   else if (id === 'parrot') drawParrotLine(c);
+  else if (id === 'penguin') drawPenguinLine(c);
+  else if (id === 'flamingo') drawFlamingoLine(c);
+  else if (id === 'rooster') drawRoosterLine(c);
   else drawSparrowLine(c);
 }
 function drawBirdPreview(cv, id) {
@@ -291,6 +367,8 @@ function renderPalette(el, selectedId, onPick) {
 // ==================== 模块A：小鸟填色 ====================
 let curBird = 'owl';
 let colorsUsed = new Set();
+let timerEnabled = false, timeLeft = 0, timerLastSec = -1;
+let viewWork = null;   // 画册中当前查看的作品
 function canvasArea() {
   const w = window.innerWidth, h = window.innerHeight;
   return { w: w * 0.92, h: h * 0.62 };
@@ -335,6 +413,10 @@ function startColor(birdId) {
   c.setTransform(1, 0, 0, 1, 0, 0);
   const colorPick = (p) => { curColor = p; renderPalette(els.colorPalette, curColor.id, colorPick); };
   renderPalette(els.colorPalette, curColor.id, colorPick);
+  timerEnabled = !!save.timerPref;
+  timeLeft = timerEnabled ? COLOR_TIME_LIMIT : 0;
+  timerLastSec = -1;
+  updateTimerUI();
   els.colorTitle.textContent = '🐦 ' + getBird(birdId).name + ' · 填色';
   showScreen('color');
 }
@@ -352,6 +434,23 @@ els.colorCanvas.addEventListener('pointerdown', (e) => {
   c.putImageData(img, 0, 0);
   if (changed) { sound('place'); colorsUsed.add(curColor.id); }
 });
+// ==================== 填色限时（30秒可开关） ====================
+function toggleTimer() {
+  timerEnabled = !timerEnabled;
+  save.timerPref = timerEnabled;
+  persist();
+  timeLeft = timerEnabled ? COLOR_TIME_LIMIT : 0;
+  timerLastSec = -1;
+  updateTimerUI();
+  sound('ui');
+}
+function updateTimerUI() {
+  if (!els.timerPill || !els.btnTimerToggle) return;
+  els.timerPill.classList.toggle('hidden', !timerEnabled);
+  const sec = Math.max(0, Math.ceil(timeLeft));
+  if (sec !== timerLastSec) { timerLastSec = sec; els.timerPill.textContent = '⏱ ' + sec; }
+  els.btnTimerToggle.textContent = timerEnabled ? '⏱ 限时填色：开（' + COLOR_TIME_LIMIT + '秒）' : '⏱ 限时填色：关';
+}
 
 // ==================== 模块B：单独绘画 ====================
 let drawing = false, lastPt = null, brushSize = 10, eraseMode = false;
@@ -460,7 +559,7 @@ function renderAlbum() {
     const d = new Date(wk.time);
     tm.textContent = (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
     item.appendChild(img); item.appendChild(tag); item.appendChild(tm);
-    item.addEventListener('click', () => { sound('ui'); els.viewImg.src = wk.img; showScreen('album-view'); });
+    item.addEventListener('click', () => { sound('ui'); openView(wk); });
     els.albumGrid.appendChild(item);
   }
 }
@@ -502,14 +601,16 @@ function drawPet(c, x, y, t, s) {
   const scl = s || 1;
   c.save(); c.translate(x, y); c.scale(scl, scl);
   const hasClothes = save.items.indexOf('clothes') >= 0;
-  const bodyC = hasClothes ? '#ff8ac8' : '#ffd94a';
-  const wingC = hasClothes ? '#e04a9a' : '#e0a800';
+  const st = PET_STYLES[save.petType] || PET_STYLES.sparrow;
+  const bodyC = st.body;
+  const wingC = st.wing;
+  const bellyC = hasClothes ? '#ffd9ec' : st.belly;
   c.translate(0, Math.sin(t * 2) * 3);
   c.fillStyle = wingC;
   c.beginPath(); c.moveTo(-20, 8); c.lineTo(-38, 26); c.lineTo(-18, 22); c.closePath(); c.fill();
   c.fillStyle = bodyC;
   c.beginPath(); c.ellipse(0, 0, 28, 24, 0, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#fff7d6';
+  c.fillStyle = bellyC;
   c.beginPath(); c.ellipse(4, 8, 16, 12, 0, 0, Math.PI * 2); c.fill();
   c.fillStyle = wingC;
   c.save(); c.translate(-8, -2); c.rotate(Math.sin(t) * 0.4);
@@ -524,6 +625,12 @@ function drawPet(c, x, y, t, s) {
     c.fillStyle = '#ff5a8a';
     c.beginPath(); c.arc(8, -37, 12, Math.PI, Math.PI * 2); c.fill();
     c.fillStyle = '#fff'; c.fillRect(-1, -39, 19, 4);
+  }
+  if (hasClothes) {
+    c.fillStyle = '#ff5a8a';
+    c.beginPath(); c.arc(6, -8, 4, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.moveTo(3, -8); c.lineTo(-6, -14); c.lineTo(-2, -6); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(9, -8); c.lineTo(18, -14); c.lineTo(14, -6); c.closePath(); c.fill();
   }
   c.strokeStyle = '#e0a800'; c.lineWidth = 3; c.lineCap = 'round';
   c.beginPath(); c.moveTo(-6, 24); c.lineTo(-6, 32); c.moveTo(6, 24); c.lineTo(6, 32); c.stroke();
@@ -565,8 +672,33 @@ function renderAdopt() {
     els.petItems.innerHTML = '';
     return;
   }
+  renderPetTypes();
   renderPetItems();
   updatePetButtons();
+}
+function renderPetTypes() {
+  if (!els.petTypes) return;
+  els.petTypes.innerHTML = '';
+  for (const b of BIRDS) {
+    const owned = save.unlockedPets.indexOf(b.id) >= 0;
+    const chip = document.createElement('div');
+    chip.className = 'pet-type' + (owned ? ' owned' : '') + (save.petType === b.id ? ' active' : '');
+    chip.textContent = (owned ? (save.petType === b.id ? '● ' : '') + b.emoji : '⭐' + PET_PRICE) + ' ' + b.name;
+    chip.addEventListener('click', () => {
+      if (owned) {
+        save.petType = b.id;
+        persist(); sound('select'); renderAdopt();
+      } else if (save.stars >= PET_PRICE) {
+        save.stars -= PET_PRICE;
+        save.unlockedPets.push(b.id);
+        save.petType = b.id;
+        persist(); sound('buy'); renderAdopt(); updateStarDisplay();
+      } else {
+        toast('星星不足（需 ' + PET_PRICE + '⭐）');
+      }
+    });
+    els.petTypes.appendChild(chip);
+  }
 }
 function renderPetItems() {
   els.petItems.innerHTML = '';
@@ -617,6 +749,13 @@ function doPlay() {
   renderAdopt();
 }
 
+// ==================== 画册大图操作 ====================
+function openView(wk) {
+  viewWork = wk;
+  els.viewImg.src = wk.img;
+  showScreen('album-view');
+}
+
 // ==================== 主循环 ====================
 function easeOut(k) { return 1 - (1 - k) * (1 - k); }
 function draw(t) {
@@ -637,10 +776,40 @@ function draw(t) {
     ctx.fillText('🎨', W * 0.5, H * 0.20 + Math.sin(t * 1.5) * 6);
   }
 }
+function update(dt, t) {
+  // 填色限时倒计时
+  if (screen === 'color' && timerEnabled) {
+    timeLeft -= dt;
+    if (timeLeft <= 0) {
+      timeLeft = 0;
+      timerEnabled = false;
+      save.timerPref = false;
+      persist();
+      updateTimerUI();
+      sound('timeup');
+      openSave('color', curBird);
+    } else {
+      updateTimerUI();
+    }
+  }
+  // 宠物园爱心随时间增长（每 30 秒 +1）
+  if (screen === 'adopt' && save.adopted) {
+    const nowMs = Date.now();
+    if (!save.lastHeartTime) save.lastHeartTime = nowMs;
+    if (nowMs - save.lastHeartTime >= HEART_INTERVAL_MS) {
+      save.lastHeartTime = nowMs;
+      if (save.hearts < 50) save.hearts++;
+      persist();
+      els.petHearts.textContent = '❤ ' + save.hearts;
+      toast('❤ 爱心 +1（在宠物园待了一会儿）');
+    }
+  }
+}
 function loop(now) {
   const dt = Math.min(0.033, (now - last) / 1000);
   last = now;
   const t = now / 1000;
+  update(dt, t);
   if (screen === 'adopt' && save.adopted) {
     const cv = els.adoptBody.querySelector ? els.adoptBody.querySelector('canvas') : null;
     if (cv) drawAdoptScene(cv.getContext('2d'), t);
@@ -660,6 +829,7 @@ wire(els.btnCsBack, () => { sound('ui'); showScreen('menu'); });
 wire(els.btnColorBack, () => { sound('ui'); showScreen('color-select'); });
 wire(els.btnDrawBack, () => { sound('ui'); showScreen('menu'); });
 wire(els.btnColorDone, () => { sound('ui'); sound('win'); openSave('color', curBird); });
+wire(els.btnTimerToggle, () => toggleTimer());
 wire(els.btnDrawDone, () => { sound('ui'); sound('win'); openSave('draw'); });
 wire(els.btnSaveYes, () => { ensureAudio(); doSave(); });
 wire(els.btnSaveNo, () => {
@@ -673,6 +843,30 @@ wire(els.btnSaveNo, () => {
 });
 wire(els.btnAlbumBack, () => { sound('ui'); showScreen('menu'); });
 wire(els.btnViewClose, () => { sound('ui'); showScreen('album'); });
+wire(els.btnViewRedraw, () => {
+  if (!viewWork) return;
+  const type = viewWork.type, bird = viewWork.bird;
+  sound('select');
+  showScreen('menu');
+  if (type === 'color' && bird) startColor(bird);
+  else startDraw();
+});
+wire(els.btnViewDel, () => {
+  if (!viewWork) return;
+  els.confirmMsg.textContent = '删除这幅作品？删除后无法恢复';
+  sound('ui');
+  showScreen('confirm-dialog');
+});
+wire(els.btnConfirmYes, () => {
+  if (viewWork) {
+    const idx = save.album.indexOf(viewWork);
+    if (idx >= 0) { save.album.splice(idx, 1); persist(); sound('remove'); toast('已删除'); }
+  }
+  viewWork = null;
+  showScreen('album');
+  renderAlbum();
+});
+wire(els.btnConfirmNo, () => { sound('ui'); showScreen('album-view'); });
 wire(els.btnFeed, () => doFeed());
 wire(els.btnPlay, () => doPlay());
 wire(els.btnAdoptBack, () => { sound('ui'); showScreen('menu'); updateStarDisplay(); });
@@ -723,9 +917,11 @@ if (typeof window !== 'undefined' && window.__BDPT_DEBUG__) {
     get save() { return save; },
     get screen() { return screen; },
     startDraw, startColor, renderAlbum, openAdopt, doFeed, doPlay, doSave, updateStarDisplay,
-    floodFill, drawLineArt,
+    floodFill, drawLineArt, update, toggleTimer, openView, renderPetTypes,
     get colorsUsed() { return colorsUsed; },
-    get pendingSave() { return pendingSave; }
+    get pendingSave() { return pendingSave; },
+    get timeLeft() { return timeLeft; },
+    get viewWork() { return viewWork; }
   };
 }
 })();

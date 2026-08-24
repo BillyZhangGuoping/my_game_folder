@@ -55,15 +55,19 @@
 
     <!-- 填色画布 -->
     <div id="color" class="screen hidden">
-      <div class="draw-hud">
+<div class="draw-hud">
         <button class="btn btn-mini" id="btn-color-back">← 返回</button>
         <span class="pill" id="color-title">🐦 填色</span>
+        <span class="pill timer-pill hidden" id="timer-pill">⏱ 30</span>
         <button class="btn btn-mini" id="btn-color-done">✅ 完成</button>
       </div>
       <div class="canvas-wrap">
         <canvas id="color-canvas" width="480" height="480"></canvas>
       </div>
       <div class="palette" id="color-palette"></div>
+      <div class="timer-row">
+        <button class="btn btn-mini" id="btn-timer-toggle">⏱ 限时填色：关</button>
+      </div>
     </div>
 
     <!-- 单独绘画 -->
@@ -101,9 +105,13 @@
 
     <!-- 大图查看 -->
     <div id="album-view" class="screen hidden">
-      <div class="view-box">
+<div class="view-box">
         <img id="view-img" alt="作品">
-        <button class="btn btn-mini" id="btn-view-close">✕ 关闭</button>
+        <div class="view-actions">
+          <button class="btn btn-mini" id="btn-view-redraw">✏️ 再画一张</button>
+          <button class="btn btn-mini btn-danger" id="btn-view-del">🗑 删除</button>
+          <button class="btn btn-mini" id="btn-view-close">✕ 关闭</button>
+        </div>
       </div>
     </div>
 
@@ -126,10 +134,12 @@
           <div class="pet-pebble" id="pebble">🪨</div>
           <div class="pet-hearts" id="pet-hearts">❤ 0</div>
         </div>
-        <div class="adopt-btns">
+<div class="adopt-btns">
           <button class="btn" id="btn-feed">🍗 投喂</button>
           <button class="btn" id="btn-play">🎾 玩玩</button>
         </div>
+        <div class="pet-type-title">🦜 小鸟品种（⭐8 解锁）</div>
+        <div id="pet-types" class="pet-types"></div>
         <div id="daily-tip" class="mini-tip"></div>
         <div id="pet-items" class="adopt-items"></div>
         <button class="btn btn-mini" id="btn-adopt-back">← 返回</button>
@@ -138,6 +148,16 @@
 
   </div>
 </div>
+<!-- 确认删除 -->
+    <div id="confirm-dialog" class="screen hidden">
+      <div class="panel small">
+        <h2>删除这幅作品？</h2>
+        <p class="subtitle" id="confirm-msg">删除后无法恢复</p>
+        <button class="btn btn-primary" id="btn-confirm-yes">🗑 确认删除</button>
+        <button class="btn" id="btn-confirm-no">取消</button>
+      </div>
+    </div>
+
 <div id="toast" class="toast hidden"></div>
 
 <script src="js/data.js"></script>

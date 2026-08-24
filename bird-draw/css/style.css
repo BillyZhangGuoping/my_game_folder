@@ -175,3 +175,23 @@ h2 { font-size:24px; letter-spacing:2px; margin-bottom:10px; }
   white-space:nowrap;
 }
 @keyframes toastIn { from { opacity:0; transform:translate(-50%,-12px); } to { opacity:1; transform:translate(-50%,0); } }
+
+/* ============ 增强：限时填色 ============ */
+.timer-pill { color:#ffd24a; border-color:rgba(255,210,74,.5) !important; min-width:52px; text-align:center; }
+.timer-row { display:flex; justify-content:center; margin-top:8px; padding-bottom:14px; }
+.timer-row .btn { width:auto; }
+
+/* ============ 增强：画册操作 ============ */
+.view-actions { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+.btn-danger { background:linear-gradient(180deg,#e05a5a,#b03a3a); border-color:#ff9a9a; box-shadow:0 4px 0 #6e1a1a; }
+
+/* ============ 增强：宠物园品种 ============ */
+.pet-type-title { font-size:12px; font-weight:800; color:#9db4e8; margin-top:10px; text-align:left; }
+.pet-types { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 4px; justify-content:center; }
+.pet-type {
+  padding:7px 10px; font-size:13px; font-weight:700; cursor:pointer;
+  background:rgba(40,60,130,.55); border:2px solid rgba(120,160,255,.35);
+  border-radius:999px; color:#cfe0ff; flex-shrink:0;
+}
+.pet-type.owned { color:#4ae0a0; border-color:rgba(74,224,160,.5); }
+.pet-type.active { color:#ffd24a; border-color:#ffd24a; background:rgba(255,210,74,.18); }
